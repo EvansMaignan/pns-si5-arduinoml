@@ -1,0 +1,28 @@
+// Basic scenario 3: state-based alarm
+// Pushing the button once switches the LED on.
+// Pushing it again switches the LED off.
+// The "Pressed" states wait for the button to be released, so that holding
+// the button down toggles the LED only once.
+app StateBasedAlarm initial state off {
+	bricks
+		Actuator led : 12
+		Sensor button : 8
+
+	states
+		off {
+			led <= LOW
+			button is HIGH => onPressed
+		}
+		onPressed {
+			led <= HIGH
+			button is LOW => on
+		}
+		on {
+			led <= HIGH
+			button is HIGH => offPressed
+		}
+		offPressed {
+			led <= LOW
+			button is LOW => off
+		}
+}
