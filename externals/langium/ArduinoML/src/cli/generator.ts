@@ -85,9 +85,7 @@ long `+brick.name+`LastDebounceTime = 0;
 		for(const action of state.actions){
 			compileAction(action, fileNode)
 		}
-		if (state.transition !== null){
-			compileTransition(state.transition, fileNode)
-		}
+		compileTransitions(state.transitions, fileNode)
 		fileNode.append(`
 				break;`)
     }
@@ -98,13 +96,29 @@ long `+brick.name+`LastDebounceTime = 0;
 					digitalWrite(`+action.actuator.ref?.outputPin+`,`+action.value.value+`);`)
 	}
 
-	function compileTransition(transition: Transition, fileNode:CompositeGeneratorNode) {
-		fileNode.append(`
-		 			`+transition.sensor.ref?.name+`BounceGuard = millis() - `+transition.sensor.ref?.name+`LastDebounceTime > debounce;
-					if( digitalRead(`+transition.sensor.ref?.inputPin+`) == `+transition.value.value+` && `+transition.sensor.ref?.name+`BounceGuard) {
-						`+transition.sensor.ref?.name+`LastDebounceTime = millis();
-						currentState = `+transition.next.ref?.name+`;
-					}
-		`)
+	function sensorsOf(transitions: Transition[]): string[] {
+		const names = transitions.flatMap(t => t.conditions.map(c => c.sensor.ref?.name ?? ''))
+		return names.filter((n, i) => names.indexOf(n) === i)
 	}
 
+	function compileTransitions(transitions: Transition[], fileNode:CompositeGeneratorNode) {
+		for(const name of sensorsOf(transitions)){
+			fileNode.append(`
+		 			`+name+`BounceGuard = millis() - `+name+`LastDebounceTime > debounce;`)
+		}
+		transitions.forEach((transition, i) => {
+			const reads = transition.conditions.map(c => 'digitalRead('+c.sensor.ref?.inputPin+') == '+c.value.value)
+			const guards = sensorsOf([transition]).map(n => n+'BounceGuard')
+			fileNode.append(`
+					`+(i === 0 ? '' : 'else ')+`if( `+reads.concat(guards).join(' && ')+`) {`)
+			for(const name of sensorsOf([transition])){
+				fileNode.append(`
+						`+name+`LastDebounceTime = millis();`)
+			}
+			fileNode.append(`
+						currentState = `+transition.next.ref?.name+`;
+					}`)
+		})
+		fileNode.append(`
+		`)
+	}

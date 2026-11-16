@@ -27,7 +27,8 @@ State :
 	name=ID '{'
 		actions+=Action
 		(actions+=Action)* 
-		transition=Transition
+		transitions+=Transition
+		(transitions+=Transition)*
 	'}';
 
 
@@ -35,7 +36,10 @@ Action :
 	actuator=[Actuator:ID] '<=' value=Signal;
 
 Transition :
-	sensor=[Sensor:ID] 'is' value=Signal '=>' next=[State:ID];
+	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[State:ID];
+
+Condition :
+	sensor=[Sensor:ID] 'is' value=Signal;
 
 Signal:
     value=(HIGH | LOW);
