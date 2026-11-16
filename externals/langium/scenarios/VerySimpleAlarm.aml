@@ -1,0 +1,21 @@
+// Basic scenario 1: very simple alarm
+// Pushing the button activates the LED and the buzzer.
+// Releasing the button switches both actuators off.
+app VerySimpleAlarm initial state off {
+	bricks
+		Actuator led : 12
+		Actuator buzzer : 11
+		Sensor button : 8
+
+	states
+		off {
+			led <= LOW
+			buzzer <= LOW
+			button is HIGH => on
+		}
+		on {
+			led <= HIGH
+			buzzer <= HIGH
+			button is LOW => off
+		}
+}
