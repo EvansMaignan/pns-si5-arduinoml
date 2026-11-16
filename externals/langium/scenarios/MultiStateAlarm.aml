@@ -1,0 +1,44 @@
+// Basic scenario 4: multi-state alarm
+// Pushing the button starts the buzzer.
+// Pushing it again stops the buzzer and switches the LED on.
+// Pushing it again switches the LED off and the system is ready to buzz again.
+// The "Pressed" states wait for the button to be released, so that holding
+// the button down moves forward only once.
+app MultiStateAlarm initial state off {
+	bricks
+		Actuator led : 12
+		Actuator buzzer : 11
+		Sensor button : 8
+
+	states
+		off {
+			led <= LOW
+			buzzer <= LOW
+			button is HIGH => buzzPressed
+		}
+		buzzPressed {
+			led <= LOW
+			buzzer <= HIGH
+			button is LOW => buzz
+		}
+		buzz {
+			led <= LOW
+			buzzer <= HIGH
+			button is HIGH => ledPressed
+		}
+		ledPressed {
+			led <= HIGH
+			buzzer <= LOW
+			button is LOW => ledOn
+		}
+		ledOn {
+			led <= HIGH
+			buzzer <= LOW
+			button is HIGH => offPressed
+		}
+		offPressed {
+			led <= LOW
+			buzzer <= LOW
+			button is LOW => off
+		}
+}
