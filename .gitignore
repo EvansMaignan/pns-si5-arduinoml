@@ -5,3 +5,16 @@ embeddeds/haskell/dist
 
 
 
+
+# Node
+node_modules/
+
+# Langium build output
+externals/langium/ArduinoML/out/
+
+# Maven
+target/
+
+# OS and editors
+.DS_Store
+.idea/
