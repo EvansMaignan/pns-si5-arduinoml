@@ -1,0 +1,193 @@
+/**
+ * Generates a UML class diagram of the abstract syntax defined by the Langium grammar.
+ *
+ * The AST types are inferred by Langium itself (the same types as `generated/ast.ts`), then printed as:
+ *   - a Mermaid class diagram embedded in Markdown (rendered by GitHub and VS Code),
+ *   - a Graphviz DOT file, rendered to SVG when the `dot` command is available.
+ *
+ * Usage: node out/uml/generate-uml.js [grammar.langium] [output directory]
+ */
+import { execFileSync } from 'child_process';
+import fs from 'fs';
+import path from 'path';
+import { AstNode, createLangiumGrammarServices, Grammar, GrammarAST } from 'langium';
+import { NodeFileSystem } from 'langium/node';
+import { collectAst, isInterfaceType, Property, PropertyType } from 'langium/lib/grammar/type-system';
+import { URI } from 'vscode-uri';
+
+type Attribute = { name: string; type: string; optional: boolean };
+type Relation = { source: string; target: string; name: string; multiplicity: string; containment: boolean };
+type ClassModel = { name: string; abstract: boolean; attributes: Attribute[] };
+type UmlModel = { classes: ClassModel[]; generalizations: [sub: string, sup: string][]; relations: Relation[] };
+
+async function parseGrammar(grammarPath: string): Promise<Grammar> {
+    const services = createLangiumGrammarServices(NodeFileSystem).grammar;
+    const document = services.shared.workspace.LangiumDocuments.getOrCreateDocument(URI.file(path.resolve(grammarPath)));
+    await services.shared.workspace.DocumentBuilder.build([document], { validationChecks: 'all' });
+    const errors = (document.diagnostics ?? []).filter(d => d.severity === 1);
+    if (errors.length > 0) {
+        throw new Error(errors.map(e => `line ${e.range.start.line + 1}: ${e.message}`).join('\n'));
+    }
+    return document.parseResult.value as Grammar;
+}
+
+/** True when the assignment sits under a `?`/`*` cardinality or in one branch of an alternative. */
+function isOptionalOccurrence(node: AstNode): boolean {
+    for (let current: AstNode | undefined = node; current && !GrammarAST.isParserRule(current); current = current.$container) {
+        const cardinality = (current as { cardinality?: string }).cardinality;
+        if (cardinality === '?' || cardinality === '*' || GrammarAST.isAlternatives(current.$container)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/** Langium marks every array as required, so the lower bound is read from the grammar assignments. */
+function multiplicity(property: Property, type: PropertyType): string {
+    const required = [...property.astNodes].some(node => !isOptionalOccurrence(node));
+    if (type.array) {
+        return required ? '1..*' : '0..*';
+    }
+    return required && !property.optional ? '1' : '0..1';
+}
+
+function buildModel(grammar: Grammar): UmlModel {
+    const astTypes = collectAst(grammar);
+    const typeNames = new Set([...astTypes.interfaces, ...astTypes.unions].map(t => t.name));
+    const model: UmlModel = { classes: [], generalizations: [], relations: [] };
+
+    // Union types (e.g. Brick = Actuator | Sensor) become abstract classes specialized by their alternatives.
+    for (const union of astTypes.unions) {
+        model.classes.push({ name: union.name, abstract: true, attributes: [] });
+        for (const sub of union.alternatives.flatMap(alt => alt.types).filter(t => typeNames.has(t))) {
+            model.generalizations.push([sub, union.name]);
+        }
+    }
+
+    for (const type of astTypes.interfaces.filter(isInterfaceType)) {
+        const cls: ClassModel = { name: type.name, abstract: false, attributes: [] };
+        model.classes.push(cls);
+        for (const sup of type.printingSuperTypes) {
+            if (!model.generalizations.some(([s, p]) => s === type.name && p === sup)) {
+                model.generalizations.push([type.name, sup]);
+            }
+        }
+        for (const property of type.properties) {
+            for (const alt of property.typeAlternatives) {
+                const modelTypes = alt.types.filter(t => typeNames.has(t));
+                if (modelTypes.length === 0) {
+                    const literal = alt.types.join(' | ');
+                    cls.attributes.push({ name: property.name, type: alt.array ? `${literal}[]` : literal, optional: property.optional });
+                    continue;
+                }
+                for (const target of modelTypes) {
+                    model.relations.push({
+                        source: type.name,
+                        target,
+                        name: property.name,
+                        multiplicity: multiplicity(property, alt),
+                        containment: !alt.reference
+                    });
+                }
+            }
+        }
+    }
+    // Merge attributes that differ only by their literal alternatives (e.g. value: 'HIGH' | 'LOW').
+    for (const cls of model.classes) {
+        const merged = new Map<string, Attribute>();
+        for (const attr of cls.attributes) {
+            const known = merged.get(attr.name);
+            merged.set(attr.name, known ? { ...known, type: `${known.type} | ${attr.type}` } : attr);
+        }
+        cls.attributes = [...merged.values()];
+    }
+    model.classes.sort((a, b) => a.name.localeCompare(b.name));
+    return model;
+}
+
+function toMermaid(model: UmlModel, grammarName: string): string {
+    const lines = ['classDiagram', `    direction LR`];
+    for (const cls of model.classes) {
+        lines.push(`    class ${cls.name} {`);
+        if (cls.abstract) {
+            lines.push('        <<abstract>>');
+        }
+        for (const attr of cls.attributes) {
+            lines.push(`        +${attr.type.replace(/'/g, '"')} ${attr.name}${attr.optional ? ' [0..1]' : ''}`);
+        }
+        lines.push('    }');
+    }
+    for (const [sub, sup] of model.generalizations) {
+        lines.push(`    ${sup} <|-- ${sub}`);
+    }
+    for (const r of model.relations) {
+        const arrow = r.containment ? '*-->' : '-->';
+        lines.push(`    ${r.source} ${arrow} "${r.multiplicity}" ${r.target} : ${r.name}`);
+    }
+    return [
+        `# ${grammarName} abstract syntax`,
+        '',
+        '<!-- Generated from the Langium grammar by `npm run uml` (in `externals/langium/ArduinoML`). Do not edit by hand. -->',
+        '',
+        'Filled diamonds are containments, plain arrows are cross-references resolved by name.',
+        '',
+        '```mermaid',
+        ...lines,
+        '```',
+        ''
+    ].join('\n');
+}
+
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function toDot(model: UmlModel, grammarName: string): string {
+    const lines = [
+        `digraph ${grammarName} {`,
+        '    rankdir=LR;',
+        '    fontname="Helvetica"; node [shape=plain, fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];'
+    ];
+    for (const cls of model.classes) {
+        const title = cls.abstract ? `<I>${cls.name}</I>` : `<B>${cls.name}</B>`;
+        const stereotype = cls.abstract ? '&laquo;abstract&raquo;<BR/>' : '';
+        const attrs = cls.attributes.map(a => `${escapeHtml(a.name)} : ${escapeHtml(a.type)}${a.optional ? ' [0..1]' : ''}<BR ALIGN="LEFT"/>`).join('');
+        lines.push(`    ${cls.name} [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">`
+            + `<TR><TD BGCOLOR="#FFF8DC">${stereotype}${title}</TD></TR>`
+            + `<TR><TD ALIGN="LEFT">${attrs || ' '}</TD></TR></TABLE>>];`);
+    }
+    for (const [sub, sup] of model.generalizations) {
+        lines.push(`    ${sub} -> ${sup} [arrowhead=empty];`);
+    }
+    for (const r of model.relations) {
+        const style = r.containment ? 'arrowtail=diamond, dir=both, arrowhead=vee' : 'arrowhead=vee';
+        lines.push(`    ${r.source} -> ${r.target} [${style}, label="${r.name}", headlabel="${r.multiplicity}"];`);
+    }
+    lines.push('}', '');
+    return lines.join('\n');
+}
+
+async function main(): Promise<void> {
+    const grammarPath = process.argv[2] ?? 'src/language-server/arduino-ml.langium';
+    const outDir = process.argv[3] ?? '../uml';
+    const grammar = await parseGrammar(grammarPath);
+    const model = buildModel(grammar);
+
+    fs.mkdirSync(outDir, { recursive: true });
+    const base = path.join(outDir, grammar.name ?? 'grammar');
+    fs.writeFileSync(`${base}.md`, toMermaid(model, grammar.name ?? 'Grammar'));
+    fs.writeFileSync(`${base}.dot`, toDot(model, grammar.name ?? 'Grammar'));
+    console.log(`Generated ${base}.md and ${base}.dot`);
+
+    try {
+        execFileSync('dot', ['-Tsvg', `${base}.dot`, '-o', `${base}.svg`]);
+        console.log(`Generated ${base}.svg`);
+    } catch {
+        console.warn('Graphviz `dot` not found: install it (e.g. `brew install graphviz`) to get the SVG.');
+    }
+}
+
+main().catch(error => {
+    console.error(error instanceof Error ? error.message : error);
+    process.exit(1);
+});
