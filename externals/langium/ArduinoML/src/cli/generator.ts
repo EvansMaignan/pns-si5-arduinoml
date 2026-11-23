@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, ErrorState, isActuator, isErrorActuator, isNormalActuator, isSensor, Sensor, NormalState, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, ErrorState, isActuator, isNormalActuator, isSensor, Sensor, NormalState, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -54,9 +54,6 @@ long `+brick.name+`LastDebounceTime = 0;
             compileActuator(brick,fileNode);
         }
 	}
-    for(const errorActuator of app.errorActuators){
-        compileActuator(errorActuator,fileNode);
-    }
 
 
     fileNode.append(`
@@ -81,10 +78,10 @@ long `+brick.name+`LastDebounceTime = 0;
 
 	function compileActuator(actuator: Actuator, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
-		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+(isErrorActuator(actuator) ? 'ErrorActuator' : 'Actuator')+`]`)
+		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+(isNormalActuator(actuator) ? 'Actuator' : actuator.$type)+`]`)
     }
 
-	// Switches every normal actuator off, then pulses the error actuator `code`
+	// Switches every normal actuator off, then pulses the StateActuator `code`
 	// times and pauses, so the code can be counted.
 	function compileBlinkError(app: App, fileNode: CompositeGeneratorNode) {
 		const actuators = app.bricks.filter(isNormalActuator)
@@ -110,7 +107,7 @@ void blinkError(int pin, int code) {`)
 	function compileErrorState(state: ErrorState, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
 				case `+state.name+`:
-					blinkError(`+state.actuator.ref?.outputPin+`, `+state.code+`); // `+state.actuator.ref?.name)
+					blinkError(`+state.actuator?.ref?.outputPin+`, `+state.code+`); // `+state.actuator?.ref?.name)
 		fileNode.append(`
 				break;`)
 	}
@@ -123,6 +120,10 @@ void blinkError(int pin, int code) {`)
     function compileState(state: NormalState, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
 				case `+state.name+`:`)
+		if (state.actuator) {
+			fileNode.append(`
+					digitalWrite(`+state.actuator.ref?.outputPin+`, `+(state.status === 'busy' ? 'HIGH' : 'LOW')+`); // `+state.actuator.ref?.name+` `+state.status)
+		}
 		for(const action of state.actions){
 			compileAction(action, fileNode)
 		}

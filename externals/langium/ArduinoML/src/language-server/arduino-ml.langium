@@ -3,14 +3,12 @@ grammar ArduinoMl
 // Abstract syntax: the metamodel, declared explicitly. Common fields live on
 // the abstract classes. The parser rules below only give the concrete syntax.
 
-// Normal side (bricks, states) and error side (errorActuators, errorStates)
-// are separate collections.
+// Normal states and error states are separate collections.
 interface App {
 	name: string
 	initial: @NormalState
 	bricks: Brick[]
 	states: NormalState[]
-	errorActuators: ErrorActuator[]
 	errorStates: ErrorState[]
 }
 
@@ -31,25 +29,29 @@ interface Actuator extends Brick {
 // Brick in App.bricks. It changes nothing, Actuator already extends Brick.
 interface NormalActuator extends Actuator, Brick {}
 
-// Output that signals error codes (a LED, an active buzzer...). Its pin is
-// reserved: no other brick can use it. Actions reference NormalActuators
-// only, so no action can drive it.
-interface ErrorActuator extends Actuator {}
+// Tells the user the status of the system on one pin (a LED, an active
+// buzzer...): off in an idle state, on in a busy state, blinking the code in
+// an error state. Its pin is reserved: no other brick can use it. Actions
+// reference NormalActuators only, so no action can drive it.
+interface StateActuator extends Actuator, Brick {}
 
+// actuator: the StateActuator that shows this state (optional for a normal
+// state, required for an error state).
 interface State {
 	name: string
+	actuator?: @StateActuator
 }
 
 interface NormalState extends State {
+	status?: 'idle' | 'busy'
 	actions: Action[]
 	transitions: Transition[]
 }
 
-// Sink state: no action, no transition. Once entered, every actuator is
-// switched off and its error actuator signals the code forever.
+// Sink state: no action, no transition. Once entered, every normal actuator
+// is switched off and its StateActuator blinks the code forever.
 interface ErrorState extends State {
 	code: number
-	actuator: @ErrorActuator
 }
 
 interface Action {
@@ -77,27 +79,26 @@ entry App returns App:
 	'app' name=ID 'initial' 'state' initial=[NormalState:ID]
 	'{'
 		'bricks'
-		(bricks+=NormalActuator | bricks+=Sensor)+
+		(bricks+=NormalActuator | bricks+=StateActuator | bricks+=Sensor)+
 
 		'states'
 		(states+=NormalState)+
 
 		('errors'
-		(errorActuators+=ErrorActuator)+
 		(errorStates+=ErrorState)+)?
 	'}';
 
 NormalActuator returns NormalActuator:
 	'Actuator' name=ID ':' outputPin=INT;
 
-ErrorActuator returns ErrorActuator:
-	'ErrorActuator' name=ID ':' outputPin=INT;
+StateActuator returns StateActuator:
+	'StateActuator' name=ID ':' outputPin=INT;
 
 Sensor returns Sensor:
 	'Sensor' name=ID ':' inputPin=INT;
 
 NormalState returns NormalState:
-	name=ID '{'
+	name=ID (status=('idle' | 'busy') 'via' actuator=[StateActuator:ID])? '{'
 		actions+=Action
 		(actions+=Action)*
 		transitions+=Transition
@@ -105,7 +106,7 @@ NormalState returns NormalState:
 	'}';
 
 ErrorState returns ErrorState:
-	name=ID 'code' code=INT 'via' actuator=[ErrorActuator:ID];
+	name=ID 'code' code=INT 'via' actuator=[StateActuator:ID];
 
 Action returns Action:
 	actuator=[NormalActuator:ID] '<=' value=Signal;

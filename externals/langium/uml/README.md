@@ -24,5 +24,5 @@ To generate the diagram of another grammar: `node out/uml/generate-uml.js <gramm
 
 - Filled diamond: containment (the child is written inside its parent, e.g. `App` contains its `State`s).
 - Plain arrow: cross-reference resolved by name (e.g. `Transition.next` points to an existing `State`).
-- Hollow triangle: generalization (`Sensor` and `Actuator` extend `Brick`, `NormalActuator` and `ErrorActuator` extend `Actuator`).
+- Hollow triangle: generalization (`Sensor` and `Actuator` extend `Brick`, `NormalActuator` and `StateActuator` extend `Actuator`).
 - Multiplicities are read from the grammar: `x+=X (x+=X)*` gives `1..*`, `(x+=X)*` gives `0..*`, `(...)?` gives `0..1`, and `(x+=A | x+=B)+` gives `1..*`. For a declared property, the assignments of the rules returning that type are read, not the declaration.
