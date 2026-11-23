@@ -11,7 +11,7 @@ public class State implements NamedElement, Visitable {
 
 	private String name;
 	private List<Action> actions = new ArrayList<Action>();
-	private Transition transition;
+	private List<Transition> transitions = new ArrayList<Transition>();
 
 	@Override
 	public String getName() {
@@ -31,12 +31,23 @@ public class State implements NamedElement, Visitable {
 		this.actions = actions;
 	}
 
+	public List<Transition> getTransitions() {
+		return transitions;
+	}
+
+	public void addTransition(Transition transition) {
+		this.transitions.add(transition);
+	}
+
+	// Single-transition accessors, kept for the existing samples.
+
 	public Transition getTransition() {
-		return transition;
+		return transitions.isEmpty() ? null : transitions.get(0);
 	}
 
 	public void setTransition(Transition transition) {
-		this.transition = transition;
+		this.transitions.clear();
+		this.transitions.add(transition);
 	}
 
 	@Override
