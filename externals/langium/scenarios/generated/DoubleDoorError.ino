@@ -31,14 +31,15 @@ long door2LastDebounceTime = 0;
 
 	void setup(){
 		pinMode(11, OUTPUT); // led [Actuator]
+		pinMode(12, OUTPUT); // status [StateActuator]
 		pinMode(8, INPUT); // door1 [Sensor]
 		pinMode(9, INPUT); // door2 [Sensor]
-		pinMode(12, OUTPUT); // redLed [ErrorActuator]
 	}
 	void loop() {
 			switch(currentState){
 
 				case closed:
+					digitalWrite(12, LOW); // status idle
 					digitalWrite(11,LOW);
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
@@ -58,6 +59,7 @@ long door2LastDebounceTime = 0;
 		
 				break;
 				case open:
+					digitalWrite(12, HIGH); // status busy
 					digitalWrite(11,HIGH);
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
@@ -74,7 +76,7 @@ long door2LastDebounceTime = 0;
 		
 				break;
 				case doubleDoor:
-					blinkError(12, 3); // redLed
+					blinkError(12, 3); // status
 				break;
 		}
 	}

@@ -1,5 +1,5 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, isActuator, isSensor } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, isActuator, isSensor, isStateActuator, State } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 /**
@@ -9,7 +9,7 @@ export function registerValidationChecks(services: ArduinoMlServices) {
     const registry = services.validation.ValidationRegistry;
     const validator = services.validation.ArduinoMlValidator;
     const checks: ValidationChecks<ArduinoMlAstType> = {
-        App: [validator.checkNothing, validator.checkErrorStates]
+        App: [validator.checkNothing, validator.checkPins, validator.checkStateActuators, validator.checkErrorStates]
     };
     registry.register(checks, validator);
 }
@@ -28,26 +28,43 @@ export class ArduinoMlValidator {
         }
     }
 
+    // A pin is used by one brick only. StateActuators come first, so the error
+    // lands on the other brick: their pin is reserved.
+    checkPins(app: App, accept: ValidationAcceptor): void {
+        const reserved: Brick[] = app.bricks.filter(isStateActuator);
+        const owners = new Map<number, Brick>();
+        for (const brick of [...reserved, ...app.bricks.filter(b => !isStateActuator(b))]) {
+            const pin = isSensor(brick) ? brick.inputPin : isActuator(brick) ? brick.outputPin : undefined;
+            if (pin === undefined) {
+                continue;
+            }
+            const owner = owners.get(pin);
+            if (!owner) {
+                owners.set(pin, brick);
+                continue;
+            }
+            const message = reserved.includes(owner)
+                ? `Pin ${pin} is reserved for the state actuator '${owner.name}'.`
+                : `Pin ${pin} is already used by '${owner.name}'.`;
+            if (isSensor(brick)) {
+                accept('error', message, { node: brick, property: 'inputPin' });
+            } else if (isActuator(brick)) {
+                accept('error', message, { node: brick, property: 'outputPin' });
+            }
+        }
+    }
+
+    // A StateActuator nobody points to never shows anything.
+    checkStateActuators(app: App, accept: ValidationAcceptor): void {
+        const states: State[] = [...app.states, ...app.errorStates];
+        for (const stateActuator of app.bricks.filter(isStateActuator)) {
+            if (!states.some(state => state.actuator?.ref === stateActuator)) {
+                accept('warning', `State actuator '${stateActuator.name}' is used by no state.`, { node: stateActuator, property: 'name' });
+            }
+        }
+    }
+
     checkErrorStates(app: App, accept: ValidationAcceptor): void {
-        // The pin of an error actuator is reserved for it.
-        app.errorActuators.forEach((errorActuator, i) => {
-            const reserved = `Pin ${errorActuator.outputPin} is reserved for the error actuator '${errorActuator.name}'.`;
-            for (const brick of app.bricks) {
-                if (isSensor(brick) && brick.inputPin === errorActuator.outputPin) {
-                    accept('error', reserved, { node: brick, property: 'inputPin' });
-                } else if (isActuator(brick) && brick.outputPin === errorActuator.outputPin) {
-                    accept('error', reserved, { node: brick, property: 'outputPin' });
-                }
-            }
-            for (const other of app.errorActuators.slice(i + 1)) {
-                if (other.outputPin === errorActuator.outputPin) {
-                    accept('error', reserved, { node: other, property: 'outputPin' });
-                }
-            }
-            if (!app.errorStates.some(state => state.actuator?.ref === errorActuator)) {
-                accept('warning', `Error actuator '${errorActuator.name}' is used by no error state.`, { node: errorActuator, property: 'name' });
-            }
-        });
         const targets = new Set(app.states.flatMap(s => s.transitions.map(t => t.next?.ref)));
         const seen = new Set<number>();
         for (const state of app.errorStates) {
