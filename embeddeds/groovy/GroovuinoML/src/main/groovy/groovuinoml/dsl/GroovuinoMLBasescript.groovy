@@ -46,16 +46,27 @@ abstract class GroovuinoMLBasescript extends Script {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
 	}
 	
-	// from state1 to state2 when sensor becomes signal
+	// from state1 to state2 when sensor becomes signal [and sensor becomes signal]*n
 	def from(state1) {
 		[to: { state2 -> 
 			[when: { sensor ->
 				[becomes: { signal -> 
-					((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
+					def transition = ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
 						state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
 						state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2, 
 						sensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(sensor) : (Sensor)sensor, 
 						signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
+					// recursive closure to allow multiple and conditions, all required to fire the transition
+					def closure
+					closure = { otherSensor ->
+						[becomes: { otherSignal ->
+							transition.addCondition(
+								otherSensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(otherSensor) : (Sensor)otherSensor,
+								otherSignal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(otherSignal) : (SIGNAL)otherSignal)
+							[and: closure]
+						}]
+					}
+					[and: closure]
 				}]
 			},
 			after: { delay ->

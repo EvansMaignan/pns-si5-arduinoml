@@ -4,26 +4,47 @@ import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Transition fired when all its conditions hold at the same time (conjunction).
+ */
 public class SignalTransition extends Transition {
 
-    private Sensor sensor;
-    private SIGNAL value;
+    private List<Condition> conditions = new ArrayList<Condition>();
 
+    public List<Condition> getConditions() {
+        return conditions;
+    }
+
+    public void addCondition(Sensor sensor, SIGNAL value) {
+        conditions.add(new Condition(sensor, value));
+    }
+
+    // Single-condition accessors, kept for the existing samples: they work on the first condition.
 
     public Sensor getSensor() {
-        return sensor;
+        return conditions.isEmpty() ? null : conditions.get(0).getSensor();
     }
 
     public void setSensor(Sensor sensor) {
-        this.sensor = sensor;
+        firstCondition().setSensor(sensor);
     }
 
     public SIGNAL getValue() {
-        return value;
+        return conditions.isEmpty() ? null : conditions.get(0).getValue();
     }
 
     public void setValue(SIGNAL value) {
-        this.value = value;
+        firstCondition().setValue(value);
+    }
+
+    private Condition firstCondition() {
+        if (conditions.isEmpty()) {
+            conditions.add(new Condition());
+        }
+        return conditions.get(0);
     }
 
     @Override
