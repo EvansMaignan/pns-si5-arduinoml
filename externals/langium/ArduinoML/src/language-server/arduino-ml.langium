@@ -8,12 +8,12 @@ entry App:
 		(bricks+=Brick)* 
 		
 		'states'
-		states+=State
-		( states+=State)* 		
+		states+=AnyState
+		( states+=AnyState)* 		
 	'}';
 
 Brick :
-	(Actuator | Sensor);
+	(Actuator | Sensor | ErrorLed);
 
 Actuator:
 	{infer Actuator}
@@ -22,6 +22,19 @@ Actuator:
 Sensor :
 	{infer Sensor}
 	'Sensor'  name=ID ':' inputPin=INT;
+
+// LED that signals the error states. It is not an Actuator, so no
+// action of a normal state can drive it.
+ErrorLed:
+	'ErrorLed' name=ID ':' outputPin=INT;
+
+AnyState:
+	(State | ErrorState);
+
+// Sink state: no action, no transition. Once entered, every actuator is
+// switched off and the error LED blinks the code forever.
+ErrorState:
+	'error' name=ID 'code' code=INT;
 	
 State :
 	name=ID '{'
@@ -36,7 +49,7 @@ Action :
 	actuator=[Actuator:ID] '<=' value=Signal;
 
 Transition :
-	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[State:ID];
+	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[AnyState:ID];
 
 Condition :
 	sensor=[Sensor:ID] 'is' value=Signal;
