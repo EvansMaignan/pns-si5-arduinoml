@@ -10,7 +10,7 @@
 import { execFileSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
-import { AstNode, createLangiumGrammarServices, Grammar, GrammarAST } from 'langium';
+import { AstNode, createLangiumGrammarServices, getContainerOfType, Grammar, GrammarAST, streamAllContents } from 'langium';
 import { NodeFileSystem } from 'langium/node';
 import { collectAst, isInterfaceType, Property, PropertyType } from 'langium/lib/grammar/type-system';
 import { URI } from 'vscode-uri';
@@ -31,11 +31,22 @@ async function parseGrammar(grammarPath: string): Promise<Grammar> {
     return document.parseResult.value as Grammar;
 }
 
+function assignsFeature(element: AstNode, feature: string): boolean {
+    return [element, ...streamAllContents(element)].some(n => GrammarAST.isAssignment(n) && n.feature === feature);
+}
+
 /** True when the assignment sits under a `?`/`*` cardinality or in one branch of an alternative. */
 function isOptionalOccurrence(node: AstNode): boolean {
     for (let current: AstNode | undefined = node; current && !GrammarAST.isParserRule(current); current = current.$container) {
         const cardinality = (current as { cardinality?: string }).cardinality;
-        if (cardinality === '?' || cardinality === '*' || GrammarAST.isAlternatives(current.$container)) {
+        if (cardinality === '?' || cardinality === '*') {
+            return true;
+        }
+        // A branch of an alternative is optional, unless every branch assigns the same feature
+        // (e.g. `bricks+=NormalActuator | bricks+=Sensor`).
+        const parent = current.$container;
+        if (GrammarAST.isAlternatives(parent) && GrammarAST.isAssignment(node)
+            && !parent.elements.every(alt => assignsFeature(alt, node.feature))) {
             return true;
         }
     }
@@ -43,8 +54,10 @@ function isOptionalOccurrence(node: AstNode): boolean {
 }
 
 /** Langium marks every array as required, so the lower bound is read from the grammar assignments. */
-function multiplicity(property: Property, type: PropertyType): string {
-    const required = [...property.astNodes].some(node => !isOptionalOccurrence(node));
+function multiplicity(property: Property, type: PropertyType, assignments: AstNode[]): string {
+    // A declared property points to its declaration: read the grammar assignments instead.
+    const nodes = assignments.length > 0 ? assignments : [...property.astNodes];
+    const required = nodes.some(node => !isOptionalOccurrence(node));
     if (type.array) {
         return required ? '1..*' : '0..*';
     }
@@ -53,6 +66,16 @@ function multiplicity(property: Property, type: PropertyType): string {
 
 function buildModel(grammar: Grammar): UmlModel {
     const astTypes = collectAst(grammar);
+    // Assignments of each parser rule, by "<returned type>.<feature>".
+    const assignments = new Map<string, AstNode[]>();
+    for (const node of streamAllContents(grammar)) {
+        if (GrammarAST.isAssignment(node)) {
+            const rule = getContainerOfType(node, GrammarAST.isParserRule);
+            const returned = rule?.returnType?.ref;
+            const key = `${returned && 'name' in returned ? returned.name : rule?.name}.${node.feature}`;
+            assignments.set(key, [...(assignments.get(key) ?? []), node]);
+        }
+    }
     const typeNames = new Set([...astTypes.interfaces, ...astTypes.unions].map(t => t.name));
     const model: UmlModel = { classes: [], generalizations: [], relations: [] };
 
@@ -85,7 +108,7 @@ function buildModel(grammar: Grammar): UmlModel {
                         source: type.name,
                         target,
                         name: property.name,
-                        multiplicity: multiplicity(property, alt),
+                        multiplicity: multiplicity(property, alt, assignments.get(`${type.name}.${property.name}`) ?? []),
                         containment: !alt.reference
                     });
                 }

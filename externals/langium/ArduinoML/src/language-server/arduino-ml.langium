@@ -3,11 +3,15 @@ grammar ArduinoMl
 // Abstract syntax: the metamodel, declared explicitly. Common fields live on
 // the abstract classes. The parser rules below only give the concrete syntax.
 
+// Normal side (bricks, states) and error side (errorActuators, errorStates)
+// are separate collections.
 interface App {
 	name: string
 	initial: @NormalState
 	bricks: Brick[]
-	states: State[]
+	states: NormalState[]
+	errorActuators: ErrorActuator[]
+	errorStates: ErrorState[]
 }
 
 interface Brick {
@@ -27,9 +31,10 @@ interface Actuator extends Brick {
 // Brick in App.bricks. It changes nothing, Actuator already extends Brick.
 interface NormalActuator extends Actuator, Brick {}
 
-// LED that signals the error states. Actions reference NormalActuators
-// only, so no action of a normal state can drive it.
-interface ErrorLed extends Actuator, Brick {}
+// Output that signals error codes (a LED, an active buzzer...). Its pin is
+// reserved: no other brick can use it. Actions reference NormalActuators
+// only, so no action can drive it.
+interface ErrorActuator extends Actuator {}
 
 interface State {
 	name: string
@@ -41,9 +46,10 @@ interface NormalState extends State {
 }
 
 // Sink state: no action, no transition. Once entered, every actuator is
-// switched off and the error LED blinks the code forever.
+// switched off and its error actuator signals the code forever.
 interface ErrorState extends State {
 	code: number
+	actuator: @ErrorActuator
 }
 
 interface Action {
@@ -71,17 +77,21 @@ entry App returns App:
 	'app' name=ID 'initial' 'state' initial=[NormalState:ID]
 	'{'
 		'bricks'
-		(bricks+=NormalActuator | bricks+=ErrorLed | bricks+=Sensor)+
+		(bricks+=NormalActuator | bricks+=Sensor)+
 
 		'states'
-		(states+=NormalState | states+=ErrorState)+
+		(states+=NormalState)+
+
+		('errors'
+		(errorActuators+=ErrorActuator)+
+		(errorStates+=ErrorState)+)?
 	'}';
 
 NormalActuator returns NormalActuator:
 	'Actuator' name=ID ':' outputPin=INT;
 
-ErrorLed returns ErrorLed:
-	'ErrorLed' name=ID ':' outputPin=INT;
+ErrorActuator returns ErrorActuator:
+	'ErrorActuator' name=ID ':' outputPin=INT;
 
 Sensor returns Sensor:
 	'Sensor' name=ID ':' inputPin=INT;
@@ -95,7 +105,7 @@ NormalState returns NormalState:
 	'}';
 
 ErrorState returns ErrorState:
-	'error' name=ID 'code' code=INT;
+	name=ID 'code' code=INT 'via' actuator=[ErrorActuator:ID];
 
 Action returns Action:
 	actuator=[NormalActuator:ID] '<=' value=Signal;
