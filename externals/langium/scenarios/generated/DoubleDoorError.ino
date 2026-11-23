@@ -7,12 +7,12 @@ enum STATE {closed, open, doubleDoor};
 
 STATE currentState = closed;
 
-void blinkError(int code) {
+void blinkError(int pin, int code) {
 	digitalWrite(11, LOW); // led off
 	for (int i = 0; i < code; i++) {
-		digitalWrite(12, HIGH);
+		digitalWrite(pin, HIGH);
 		delay(200);
-		digitalWrite(12, LOW);
+		digitalWrite(pin, LOW);
 		delay(200);
 	}
 	delay(1000);
@@ -33,7 +33,7 @@ long door2LastDebounceTime = 0;
 		pinMode(11, OUTPUT); // led [Actuator]
 		pinMode(8, INPUT); // door1 [Sensor]
 		pinMode(9, INPUT); // door2 [Sensor]
-		pinMode(12, OUTPUT); // redLed [ErrorLed]
+		pinMode(12, OUTPUT); // redLed [ErrorActuator]
 	}
 	void loop() {
 			switch(currentState){
@@ -74,7 +74,7 @@ long door2LastDebounceTime = 0;
 		
 				break;
 				case doubleDoor:
-					blinkError(3);
+					blinkError(12, 3); // redLed
 				break;
 		}
 	}

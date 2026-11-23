@@ -1,13 +1,12 @@
 // Extension scenario: exception throwing (double door)
 // A LED is lit while one door is open. If both doors are open at the same
 // time, the sketch enters the error state: every actuator is switched off and
-// the red error LED blinks 3 times, pauses, and starts again, forever.
+// the red error LED (D12) blinks 3 times, pauses, and starts again, forever.
 app DoubleDoorError initial state closed {
 	bricks
 		Actuator led : 11
 		Sensor door1 : 8
 		Sensor door2 : 9
-		ErrorLed redLed : 12
 
 	states
 		closed {
@@ -21,5 +20,8 @@ app DoubleDoorError initial state closed {
 			door1 is HIGH and door2 is HIGH => doubleDoor
 			door1 is LOW and door2 is LOW => closed
 		}
-		error doubleDoor code 3
+
+	errors
+		ErrorActuator redLed : 12
+		doubleDoor code 3 via redLed
 }

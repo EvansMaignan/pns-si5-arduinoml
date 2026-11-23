@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, ErrorState, isActuator, isErrorLed, isErrorState, isNormalActuator, isNormalState, isSensor, Sensor, NormalState, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, ErrorState, isActuator, isErrorActuator, isNormalActuator, isSensor, Sensor, NormalState, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -27,12 +27,12 @@ function compile(app:App, fileNode:CompositeGeneratorNode){
 // Application name: `+app.name+`
 
 long debounce = 200;
-enum STATE {`+app.states.map(s => s.name).join(', ')+`};
+enum STATE {`+[...app.states, ...app.errorStates].map(s => s.name).join(', ')+`};
 
 STATE currentState = `+app.initial.ref?.name+`;`
     ,NL);
 
-    if (app.states.some(isErrorState)) {
+    if (app.errorStates.length > 0) {
         compileBlinkError(app, fileNode)
     }
 	
@@ -54,6 +54,9 @@ long `+brick.name+`LastDebounceTime = 0;
             compileActuator(brick,fileNode);
         }
 	}
+    for(const errorActuator of app.errorActuators){
+        compileActuator(errorActuator,fileNode);
+    }
 
 
     fileNode.append(`
@@ -61,11 +64,10 @@ long `+brick.name+`LastDebounceTime = 0;
 	void loop() {
 			switch(currentState){`,NL)
 			for(const state of app.states){
-				if (isErrorState(state)) {
-					compileErrorState(state, fileNode)
-				} else if (isNormalState(state)) {
-					compileState(state, fileNode)
-				}
+				compileState(state, fileNode)
+            }
+			for(const state of app.errorStates){
+				compileErrorState(state, fileNode)
             }
 	fileNode.append(`
 		}
@@ -79,23 +81,24 @@ long `+brick.name+`LastDebounceTime = 0;
 
 	function compileActuator(actuator: Actuator, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
-		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+(isErrorLed(actuator) ? 'ErrorLed' : 'Actuator')+`]`)
+		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+(isErrorActuator(actuator) ? 'ErrorActuator' : 'Actuator')+`]`)
     }
 
-	// Blinks the error LED `code` times, then pauses, so the code can be counted.
+	// Switches every normal actuator off, then pulses the error actuator `code`
+	// times and pauses, so the code can be counted.
 	function compileBlinkError(app: App, fileNode: CompositeGeneratorNode) {
 		const actuators = app.bricks.filter(isNormalActuator)
 		fileNode.append(`
-void blinkError(int code) {`)
+void blinkError(int pin, int code) {`)
 		for (const actuator of actuators) {
 			fileNode.append(`
 	digitalWrite(`+actuator.outputPin+`, LOW); // `+actuator.name+` off`)
 		}
 		fileNode.append(`
 	for (int i = 0; i < code; i++) {
-		digitalWrite(`+app.bricks.find(isErrorLed)?.outputPin+`, HIGH);
+		digitalWrite(pin, HIGH);
 		delay(200);
-		digitalWrite(`+app.bricks.find(isErrorLed)?.outputPin+`, LOW);
+		digitalWrite(pin, LOW);
 		delay(200);
 	}
 	delay(1000);
@@ -107,7 +110,8 @@ void blinkError(int code) {`)
 	function compileErrorState(state: ErrorState, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
 				case `+state.name+`:
-					blinkError(`+state.code+`);
+					blinkError(`+state.actuator.ref?.outputPin+`, `+state.code+`); // `+state.actuator.ref?.name)
+		fileNode.append(`
 				break;`)
 	}
 

@@ -10,7 +10,7 @@
     },
     {
       "name": "keyword.control.arduino-ml",
-      "match": "\\b(Actuator|and|app|bricks|code|error|ErrorLed|initial|is|Sensor|state|states)\\b"
+      "match": "\\b(Actuator|and|app|bricks|code|ErrorActuator|errors|initial|is|Sensor|state|states|via)\\b"
     },
     {
       "name": "string.quoted.double.arduino-ml",
