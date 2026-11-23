@@ -1,7 +1,7 @@
 /**
  * Generates a UML class diagram of the abstract syntax defined by the Langium grammar.
  *
- * The AST types are inferred by Langium itself (the same types as `generated/ast.ts`), then printed as:
+ * The AST types are collected by Langium itself, declared or inferred (the same types as `generated/ast.ts`), then printed as:
  *   - a Mermaid class diagram embedded in Markdown (rendered by GitHub and VS Code),
  *   - a Graphviz DOT file, rendered to SVG when the `dot` command is available.
  *
@@ -56,7 +56,7 @@ function buildModel(grammar: Grammar): UmlModel {
     const typeNames = new Set([...astTypes.interfaces, ...astTypes.unions].map(t => t.name));
     const model: UmlModel = { classes: [], generalizations: [], relations: [] };
 
-    // Union types (e.g. Brick = Actuator | Sensor) become abstract classes specialized by their alternatives.
+    // Union types (e.g. Signal = A | B) become abstract classes specialized by their alternatives.
     for (const union of astTypes.unions) {
         model.classes.push({ name: union.name, abstract: true, attributes: [] });
         for (const sub of union.alternatives.flatMap(alt => alt.types).filter(t => typeNames.has(t))) {
@@ -92,6 +92,14 @@ function buildModel(grammar: Grammar): UmlModel {
             }
         }
     }
+    // A declared interface extended by another one is abstract: no rule creates it directly.
+    for (const cls of model.classes) {
+        cls.abstract ||= model.generalizations.some(([, sup]) => sup === cls.name);
+    }
+    // Drop a generalization already implied by another path (e.g. NormalActuator -> Actuator -> Brick).
+    const parents = (name: string) => model.generalizations.filter(([sub]) => sub === name).map(([, sup]) => sup);
+    const reaches = (from: string, to: string): boolean => parents(from).some(p => p === to || reaches(p, to));
+    model.generalizations = model.generalizations.filter(([sub, sup]) => !parents(sub).some(p => p !== sup && reaches(p, sup)));
     // Merge attributes that differ only by their literal alternatives (e.g. value: 'HIGH' | 'LOW').
     for (const cls of model.classes) {
         const merged = new Map<string, Attribute>();
