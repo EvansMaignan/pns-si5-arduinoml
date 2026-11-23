@@ -6,7 +6,15 @@
 /* eslint-disable */
 import { AstNode, AbstractAstReflection, Reference, ReferenceInfo, TypeMetaData } from 'langium';
 
-export type Brick = Actuator | Sensor;
+export type AnyState = ErrorState | State;
+
+export const AnyState = 'AnyState';
+
+export function isAnyState(item: unknown): item is AnyState {
+    return reflection.isInstance(item, AnyState);
+}
+
+export type Brick = Actuator | ErrorLed | Sensor;
 
 export const Brick = 'Brick';
 
@@ -45,7 +53,7 @@ export interface App extends AstNode {
     bricks: Array<Brick>
     initial: Reference<State>
     name: string
-    states: Array<State>
+    states: Array<AnyState>
 }
 
 export const App = 'App';
@@ -65,6 +73,32 @@ export const Condition = 'Condition';
 
 export function isCondition(item: unknown): item is Condition {
     return reflection.isInstance(item, Condition);
+}
+
+export interface ErrorLed extends AstNode {
+    readonly $container: App;
+    readonly $type: 'ErrorLed';
+    name: string
+    outputPin: number
+}
+
+export const ErrorLed = 'ErrorLed';
+
+export function isErrorLed(item: unknown): item is ErrorLed {
+    return reflection.isInstance(item, ErrorLed);
+}
+
+export interface ErrorState extends AstNode {
+    readonly $container: App;
+    readonly $type: 'ErrorState';
+    code: number
+    name: string
+}
+
+export const ErrorState = 'ErrorState';
+
+export function isErrorState(item: unknown): item is ErrorState {
+    return reflection.isInstance(item, ErrorState);
 }
 
 export interface Sensor extends AstNode {
@@ -110,7 +144,7 @@ export interface Transition extends AstNode {
     readonly $container: State;
     readonly $type: 'Transition';
     conditions: Array<Condition>
-    next: Reference<State>
+    next: Reference<AnyState>
 }
 
 export const Transition = 'Transition';
@@ -122,9 +156,12 @@ export function isTransition(item: unknown): item is Transition {
 export interface ArduinoMlAstType {
     Action: Action
     Actuator: Actuator
+    AnyState: AnyState
     App: App
     Brick: Brick
     Condition: Condition
+    ErrorLed: ErrorLed
+    ErrorState: ErrorState
     Sensor: Sensor
     Signal: Signal
     State: State
@@ -134,14 +171,19 @@ export interface ArduinoMlAstType {
 export class ArduinoMlAstReflection extends AbstractAstReflection {
 
     getAllTypes(): string[] {
-        return ['Action', 'Actuator', 'App', 'Brick', 'Condition', 'Sensor', 'Signal', 'State', 'Transition'];
+        return ['Action', 'Actuator', 'AnyState', 'App', 'Brick', 'Condition', 'ErrorLed', 'ErrorState', 'Sensor', 'Signal', 'State', 'Transition'];
     }
 
     protected override computeIsSubtype(subtype: string, supertype: string): boolean {
         switch (subtype) {
             case Actuator:
+            case ErrorLed:
             case Sensor: {
                 return this.isSubtype(Brick, supertype);
+            }
+            case ErrorState:
+            case State: {
+                return this.isSubtype(AnyState, supertype);
             }
             default: {
                 return false;
@@ -155,12 +197,14 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
             case 'Action:actuator': {
                 return Actuator;
             }
-            case 'App:initial':
-            case 'Transition:next': {
+            case 'App:initial': {
                 return State;
             }
             case 'Condition:sensor': {
                 return Sensor;
+            }
+            case 'Transition:next': {
+                return AnyState;
             }
             default: {
                 throw new Error(`${referenceId} is not a valid reference id.`);

@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, Sensor, State, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, ErrorLed, ErrorState, isErrorLed, isErrorState, Sensor, State, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -31,6 +31,10 @@ enum STATE {`+app.states.map(s => s.name).join(', ')+`};
 
 STATE currentState = `+app.initial.ref?.name+`;`
     ,NL);
+
+    if (app.states.some(isErrorState)) {
+        compileBlinkError(app, fileNode)
+    }
 	
     for(const brick of app.bricks){
         if ("inputPin" in brick){
@@ -57,7 +61,11 @@ long `+brick.name+`LastDebounceTime = 0;
 	void loop() {
 			switch(currentState){`,NL)
 			for(const state of app.states){
-				compileState(state, fileNode)
+				if (isErrorState(state)) {
+					compileErrorState(state, fileNode)
+				} else {
+					compileState(state, fileNode)
+				}
             }
 	fileNode.append(`
 		}
@@ -69,10 +77,39 @@ long `+brick.name+`LastDebounceTime = 0;
 
     }
 
-	function compileActuator(actuator: Actuator, fileNode: CompositeGeneratorNode) {
+	function compileActuator(actuator: Actuator | ErrorLed, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
-		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [Actuator]`)
+		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+actuator.$type+`]`)
     }
+
+	// Blinks the error LED `code` times, then pauses, so the code can be counted.
+	function compileBlinkError(app: App, fileNode: CompositeGeneratorNode) {
+		const actuators = app.bricks.filter(b => b.$type === 'Actuator') as Actuator[]
+		fileNode.append(`
+void blinkError(int code) {`)
+		for (const actuator of actuators) {
+			fileNode.append(`
+	digitalWrite(`+actuator.outputPin+`, LOW); // `+actuator.name+` off`)
+		}
+		fileNode.append(`
+	for (int i = 0; i < code; i++) {
+		digitalWrite(`+app.bricks.find(isErrorLed)?.outputPin+`, HIGH);
+		delay(200);
+		digitalWrite(`+app.bricks.find(isErrorLed)?.outputPin+`, LOW);
+		delay(200);
+	}
+	delay(1000);
+}
+`,NL)
+	}
+
+	// No transition is generated: the sketch stays in this state forever.
+	function compileErrorState(state: ErrorState, fileNode: CompositeGeneratorNode) {
+		fileNode.append(`
+				case `+state.name+`:
+					blinkError(`+state.code+`);
+				break;`)
+	}
 
 	function compileSensor(sensor:Sensor, fileNode: CompositeGeneratorNode) {
     	fileNode.append(`
