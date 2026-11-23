@@ -1,61 +1,114 @@
 grammar ArduinoMl
 
-entry App:
-	'app' name=ID 'initial' 'state' initial=[State:ID]
-	'{'
-		'bricks'
-		bricks+=Brick
-		(bricks+=Brick)* 
-		
-		'states'
-		states+=AnyState
-		( states+=AnyState)* 		
-	'}';
+// Abstract syntax: the metamodel, declared explicitly. Common fields live on
+// the abstract classes. The parser rules below only give the concrete syntax.
 
-Brick :
-	(Actuator | Sensor | ErrorLed);
+interface App {
+	name: string
+	initial: @NormalState
+	bricks: Brick[]
+	states: State[]
+}
 
-Actuator:
-	{infer Actuator}
-	'Actuator' name=ID ':' outputPin=INT;
+interface Brick {
+	name: string
+}
 
-Sensor :
-	{infer Sensor}
-	'Sensor'  name=ID ':' inputPin=INT;
+interface Sensor extends Brick {
+	inputPin: number
+}
 
-// LED that signals the error states. It is not an Actuator, so no
-// action of a normal state can drive it.
-ErrorLed:
-	'ErrorLed' name=ID ':' outputPin=INT;
+// Any digital output. Only a NormalActuator can be driven by an action.
+interface Actuator extends Brick {
+	outputPin: number
+}
 
-AnyState:
-	(State | ErrorState);
+// "Brick" is repeated because Langium 1.0 only accepts direct subtypes of
+// Brick in App.bricks. It changes nothing, Actuator already extends Brick.
+interface NormalActuator extends Actuator, Brick {}
+
+// LED that signals the error states. Actions reference NormalActuators
+// only, so no action of a normal state can drive it.
+interface ErrorLed extends Actuator, Brick {}
+
+interface State {
+	name: string
+}
+
+interface NormalState extends State {
+	actions: Action[]
+	transitions: Transition[]
+}
 
 // Sink state: no action, no transition. Once entered, every actuator is
 // switched off and the error LED blinks the code forever.
-ErrorState:
-	'error' name=ID 'code' code=INT;
-	
-State :
+interface ErrorState extends State {
+	code: number
+}
+
+interface Action {
+	actuator: @NormalActuator
+	value: Signal
+}
+
+interface Transition {
+	conditions: Condition[]
+	next: @State
+}
+
+interface Condition {
+	sensor: @Sensor
+	value: Signal
+}
+
+interface Signal {
+	value: string
+}
+
+// Concrete syntax.
+
+entry App returns App:
+	'app' name=ID 'initial' 'state' initial=[NormalState:ID]
+	'{'
+		'bricks'
+		(bricks+=NormalActuator | bricks+=ErrorLed | bricks+=Sensor)+
+
+		'states'
+		(states+=NormalState | states+=ErrorState)+
+	'}';
+
+NormalActuator returns NormalActuator:
+	'Actuator' name=ID ':' outputPin=INT;
+
+ErrorLed returns ErrorLed:
+	'ErrorLed' name=ID ':' outputPin=INT;
+
+Sensor returns Sensor:
+	'Sensor' name=ID ':' inputPin=INT;
+
+NormalState returns NormalState:
 	name=ID '{'
 		actions+=Action
-		(actions+=Action)* 
+		(actions+=Action)*
 		transitions+=Transition
 		(transitions+=Transition)*
 	'}';
 
+ErrorState returns ErrorState:
+	'error' name=ID 'code' code=INT;
 
-Action :
-	actuator=[Actuator:ID] '<=' value=Signal;
+Action returns Action:
+	actuator=[NormalActuator:ID] '<=' value=Signal;
 
-Transition :
-	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[AnyState:ID];
+Transition returns Transition:
+	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[State:ID];
 
-Condition :
+Condition returns Condition:
 	sensor=[Sensor:ID] 'is' value=Signal;
 
-Signal:
-    value=(HIGH | LOW);
+Signal returns Signal:
+	value=(HIGH | LOW);
+
 terminal HIGH : 'HIGH';
 terminal LOW : 'LOW';
 

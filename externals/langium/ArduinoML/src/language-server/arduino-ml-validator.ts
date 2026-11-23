@@ -1,5 +1,5 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, isErrorLed, isErrorState, isState } from './generated/ast';
+import { ArduinoMlAstType, App, isErrorLed, isErrorState, isNormalState } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 /**
@@ -37,7 +37,7 @@ export class ArduinoMlValidator {
         if (errorStates.length > 0 && errorLeds.length === 0) {
             accept('error', 'Error states need an ErrorLed brick to blink their code.', { node: app, property: 'name' });
         }
-        const targets = new Set(app.states.filter(isState)
+        const targets = new Set(app.states.filter(isNormalState)
             .flatMap(s => s.transitions.map(t => t.next.ref)));
         const seen = new Set<number>();
         for (const state of errorStates) {

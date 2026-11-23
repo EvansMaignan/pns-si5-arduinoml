@@ -1,7 +1,7 @@
 # UML diagram of the grammar
 
 Class diagram of the abstract syntax described by the Langium grammar
-(`ArduinoML/src/language-server/arduino-ml.langium`). The classes are the AST types Langium infers from the grammar, the same as in `generated/ast.ts`.
+(`ArduinoML/src/language-server/arduino-ml.langium`). The classes are the AST types declared at the top of the grammar (`interface ...`), the same as in `generated/ast.ts`. An interface extended by another one is abstract.
 
 | File | Content |
 |---|---|
@@ -24,5 +24,5 @@ To generate the diagram of another grammar: `node out/uml/generate-uml.js <gramm
 
 - Filled diamond: containment (the child is written inside its parent, e.g. `App` contains its `State`s).
 - Plain arrow: cross-reference resolved by name (e.g. `Transition.next` points to an existing `State`).
-- Hollow triangle: generalization (`Actuator` and `Sensor` are the alternatives of the `Brick` rule).
+- Hollow triangle: generalization (`Sensor` and `Actuator` extend `Brick`, `NormalActuator` and `ErrorLed` extend `Actuator`).
 - Multiplicities are read from the grammar: `x+=X (x+=X)*` gives `1..*`, `(x+=X)*` gives `0..*`, `(...)?` gives `0..1`.

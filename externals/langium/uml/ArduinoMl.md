@@ -10,54 +10,54 @@ classDiagram
     class Action {
     }
     class Actuator {
-        +string name
-        +number outputPin
-    }
-    class AnyState {
         <<abstract>>
+        +number outputPin
     }
     class App {
         +string name
     }
     class Brick {
         <<abstract>>
+        +string name
     }
     class Condition {
     }
     class ErrorLed {
-        +string name
-        +number outputPin
     }
     class ErrorState {
-        +string name
         +number code
     }
+    class NormalActuator {
+    }
+    class NormalState {
+    }
     class Sensor {
-        +string name
         +number inputPin
     }
     class Signal {
         +string value
     }
     class State {
+        <<abstract>>
         +string name
     }
     class Transition {
     }
-    AnyState <|-- State
-    AnyState <|-- ErrorState
     Brick <|-- Actuator
+    Actuator <|-- ErrorLed
+    Actuator <|-- NormalActuator
     Brick <|-- Sensor
-    Brick <|-- ErrorLed
-    Action --> "1" Actuator : actuator
+    State <|-- ErrorState
+    State <|-- NormalState
+    Action --> "1" NormalActuator : actuator
     Action *--> "1" Signal : value
-    App --> "1" State : initial
+    App --> "1" NormalState : initial
     App *--> "1..*" Brick : bricks
-    App *--> "1..*" AnyState : states
+    App *--> "1..*" State : states
     Condition --> "1" Sensor : sensor
     Condition *--> "1" Signal : value
-    State *--> "1..*" Action : actions
-    State *--> "1..*" Transition : transitions
     Transition *--> "1..*" Condition : conditions
-    Transition --> "1" AnyState : next
+    Transition --> "1" State : next
+    NormalState *--> "1..*" Action : actions
+    NormalState *--> "1..*" Transition : transitions
 ```
