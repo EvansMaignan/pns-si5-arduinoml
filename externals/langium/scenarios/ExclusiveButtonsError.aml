@@ -17,18 +17,18 @@ app ExclusiveButtonsError initial state idle {
 		idle via screen {
 			light <= LOW
 			btnA is HIGH and btnB is HIGH => bothPressed
-			btnA is HIGH => pressA
-			btnB is HIGH => pressB
+			btnA is HIGH and btnB is LOW => pressA
+			btnA is LOW and btnB is HIGH => pressB
 		}
 		pressA via screen {
 			light <= HIGH
 			btnB is HIGH => bothPressed
-			btnA is LOW => idle
+			btnA is LOW and btnB is LOW => idle
 		}
 		pressB via screen {
 			light <= HIGH
 			btnA is HIGH => bothPressed
-			btnB is LOW => idle
+			btnA is LOW and btnB is LOW => idle
 		}
 
 	errors
