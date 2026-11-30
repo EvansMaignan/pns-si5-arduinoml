@@ -1,0 +1,32 @@
+// Reference scenario: precedence of or / and / not
+// Each state tests one tricky case; the generated .ino shows how it is
+// compiled to C. From the loosest to the tightest binding: or < and < not.
+app OperatorPrecedence initial state andBeforeOr {
+	bricks
+		Actuator led : 11
+		Sensor b1 : 10
+		Sensor b2 : 12
+		Sensor b3 : 13
+
+	states
+		// Read as: b1 is HIGH or (b2 is HIGH and b3 is LOW)
+		andBeforeOr {
+			led <= LOW
+			b1 is HIGH or b2 is HIGH and b3 is LOW => notOnOneRead
+		}
+		// Read as: (not b1 is HIGH) and b2 is HIGH: not covers one read only
+		notOnOneRead {
+			led <= HIGH
+			not b1 is HIGH and b2 is HIGH => parentheses
+		}
+		// Parentheses force the or; a double not cancels out
+		parentheses {
+			led <= LOW
+			(b1 is HIGH or b2 is HIGH) and not not b3 is HIGH => notOnGroup
+		}
+		// not applied to a whole group, then or
+		notOnGroup {
+			led <= HIGH
+			not (b1 is HIGH and b2 is LOW) or b3 is HIGH => andBeforeOr
+		}
+}
