@@ -17,12 +17,13 @@ long buttonLastDebounceTime = 0;
 		pinMode(10, INPUT); // button [Sensor]
 	}
 	void loop() {
+			int buttonValue = digitalRead(10);
 			switch(currentState){
 
 				case off:
 					digitalWrite(12,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && buttonBounceGuard) {
+					if( buttonValue == HIGH && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = onPressed;
 					}
@@ -31,7 +32,7 @@ long buttonLastDebounceTime = 0;
 				case onPressed:
 					digitalWrite(12,HIGH);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(10) == LOW && buttonBounceGuard) {
+					if( buttonValue == LOW && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = on;
 					}
@@ -40,7 +41,7 @@ long buttonLastDebounceTime = 0;
 				case on:
 					digitalWrite(12,HIGH);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && buttonBounceGuard) {
+					if( buttonValue == HIGH && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = offPressed;
 					}
@@ -49,7 +50,7 @@ long buttonLastDebounceTime = 0;
 				case offPressed:
 					digitalWrite(12,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(10) == LOW && buttonBounceGuard) {
+					if( buttonValue == LOW && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = off;
 					}

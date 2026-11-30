@@ -72,6 +72,13 @@ long `+brick.name+`LastDebounceTime = 0;
 			bool entering = currentState != lastState;
 			lastState = currentState;`)
     }
+    // Each sensor is read once per tick, before the conditions are tested:
+    // every condition sees the same value, even when a pin changes while they
+    // are evaluated (a bouncing button read twice could give HIGH then LOW).
+    for(const sensor of readSensors(app)){
+        fileNode.append(`
+			int `+sensor.name+`Value = digitalRead(`+sensor.inputPin+`);`)
+    }
     fileNode.append(`
 			switch(currentState){`,NL)
 			for(const state of app.states){
@@ -176,6 +183,12 @@ void stopActuators() {`)
 		return sensorsOfCondition(condition.left).concat(sensorsOfCondition(condition.right))
 	}
 
+	/** Sensors read by at least one transition, in declaration order. */
+	function readSensors(app: App): Sensor[] {
+		const read = sensorsOf(app.states.flatMap(s => s.transitions))
+		return app.bricks.filter(isSensor).filter(s => read.includes(s.name))
+	}
+
 	function sensorsOf(transitions: Transition[]): string[] {
 		const names = transitions.flatMap(t => sensorsOfCondition(t.condition))
 		return names.filter((n, i) => names.indexOf(n) === i)
@@ -196,12 +209,12 @@ void stopActuators() {`)
 			return precedence(child) < min ? '('+code+')' : code
 		}
 		if (isSensorCondition(condition)) {
-			return 'digitalRead('+condition.sensor.ref?.inputPin+') == '+condition.value.value
+			return condition.sensor.ref?.name+'Value == '+condition.value.value
 		}
 		if (isNotCondition(condition)) {
 			const negated = condition.operand
 			if (isSensorCondition(negated)) {
-				return 'digitalRead('+negated.sensor.ref?.inputPin+') != '+negated.value.value
+				return negated.sensor.ref?.name+'Value != '+negated.value.value
 			}
 			// In C, ! binds tighter than == and !=, so its operand is always parenthesized.
 			return '!('+compileCondition(negated)+')'
