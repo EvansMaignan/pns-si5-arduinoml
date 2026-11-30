@@ -57,7 +57,7 @@ export function isApp(item: unknown): item is App {
 
 export interface Brick extends AstNode {
     readonly $container: App;
-    readonly $type: 'Actuator' | 'Brick' | 'Sensor' | 'StateActuator';
+    readonly $type: 'Actuator' | 'Brick' | 'ErrorLed' | 'Sensor' | 'StateActuator';
     name: string
 }
 
@@ -155,6 +155,18 @@ export function isActuator(item: unknown): item is Actuator {
     return reflection.isInstance(item, Actuator);
 }
 
+export interface ErrorLed extends Brick {
+    readonly $container: App;
+    readonly $type: 'ErrorLed';
+    outputPin: number
+}
+
+export const ErrorLed = 'ErrorLed';
+
+export function isErrorLed(item: unknown): item is ErrorLed {
+    return reflection.isInstance(item, ErrorLed);
+}
+
 export interface Sensor extends Brick {
     readonly $container: App;
     readonly $type: 'Sensor';
@@ -211,6 +223,7 @@ export interface ArduinoMlAstType {
     App: App
     Brick: Brick
     Condition: Condition
+    ErrorLed: ErrorLed
     ErrorState: ErrorState
     NormalState: NormalState
     NotCondition: NotCondition
@@ -226,7 +239,7 @@ export interface ArduinoMlAstType {
 export class ArduinoMlAstReflection extends AbstractAstReflection {
 
     getAllTypes(): string[] {
-        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'Condition', 'ErrorState', 'NormalState', 'NotCondition', 'OrCondition', 'Sensor', 'SensorCondition', 'Signal', 'State', 'StateActuator', 'Transition'];
+        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'Condition', 'ErrorLed', 'ErrorState', 'NormalState', 'NotCondition', 'OrCondition', 'Sensor', 'SensorCondition', 'Signal', 'State', 'StateActuator', 'Transition'];
     }
 
     protected override computeIsSubtype(subtype: string, supertype: string): boolean {
@@ -238,6 +251,7 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
                 return this.isSubtype(Condition, supertype);
             }
             case Actuator:
+            case ErrorLed:
             case Sensor:
             case StateActuator: {
                 return this.isSubtype(Brick, supertype);
