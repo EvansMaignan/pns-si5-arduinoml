@@ -56,11 +56,28 @@ interface Action {
 }
 
 interface Transition {
-	conditions: Condition[]
+	condition: Condition
 	next: @State
 }
 
-interface Condition {
+// Boolean condition of a transition: a tree of or / and / not over sensor reads.
+type Condition = OrCondition | AndCondition | NotCondition | SensorCondition;
+
+interface OrCondition {
+	left: Condition
+	right: Condition
+}
+
+interface AndCondition {
+	left: Condition
+	right: Condition
+}
+
+interface NotCondition {
+	operand: Condition
+}
+
+interface SensorCondition {
 	sensor: @Sensor
 	value: Signal
 }
@@ -108,9 +125,26 @@ Action returns Action:
 	actuator=[Actuator:ID] '<=' value=Signal;
 
 Transition returns Transition:
-	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[State:ID];
+	condition=Condition '=>' next=[State:ID];
 
+// From the loosest to the tightest binding: or < and < not.
+// Parentheses override the precedence: not (button1 is HIGH or button2 is HIGH)
 Condition returns Condition:
+	Disjunction;
+
+Disjunction returns Condition:
+	Conjunction ({OrCondition.left=current} 'or' right=Conjunction)*;
+
+Conjunction returns Condition:
+	Negation ({AndCondition.left=current} 'and' right=Negation)*;
+
+Negation returns Condition:
+	{NotCondition} 'not' operand=Negation | Atom;
+
+Atom returns Condition:
+	'(' Condition ')' | SensorCondition;
+
+SensorCondition returns SensorCondition:
 	sensor=[Sensor:ID] 'is' value=Signal;
 
 Signal returns Signal:
