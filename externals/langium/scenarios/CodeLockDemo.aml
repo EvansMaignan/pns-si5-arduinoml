@@ -1,0 +1,46 @@
+// Demo scenario: code lock shown on the LCD screen
+// The screen (BUS 1, pins D2 to D9) shows the current state, "E " in front
+// of an error. The light (D11) is the lock: on when unlocked.
+// - The code is A then B: push and release A, then push B. The light goes on.
+// - Push A again: the light goes off, back to locked once A is released.
+// - B first, or A again instead of B: error "E wrongCode".
+// - A and B together: error "E bothPressed".
+// An error is a sink: every actuator is switched off and the screen keeps the
+// error until the board is reset.
+app CodeLockDemo initial state locked {
+	bricks
+		Actuator light : 11
+		StateActuator screen : bus 1
+		Sensor btnA : 10
+		Sensor btnB : 12
+
+	states
+		locked via screen {
+			light <= LOW
+			btnA is HIGH and btnB is HIGH => bothPressed
+			btnA is HIGH => pressA
+			btnB is HIGH => wrongCode
+		}
+		pressA via screen {
+			light <= LOW
+			btnB is HIGH => bothPressed
+			btnA is LOW => waitB
+		}
+		waitB via screen {
+			light <= LOW
+			btnA is HIGH => wrongCode
+			btnB is HIGH => unlocked
+		}
+		unlocked via screen {
+			light <= HIGH
+			btnA is HIGH => locking
+		}
+		locking via screen {
+			light <= LOW
+			btnA is LOW => locked
+		}
+
+	errors
+		bothPressed code 1 via screen
+		wrongCode code 2 via screen
+}
