@@ -7,15 +7,13 @@ enum STATE {closed, open, doubleDoor};
 
 STATE currentState = closed;
 
-void blinkError(int pin, int code) {
+#include <LiquidCrystal.h>
+LiquidCrystal screen(2, 3, 4, 5, 6, 7, 8); // BUS 1
+int lastState = -1;
+
+
+void stopActuators() {
 	digitalWrite(11, LOW); // led off
-	for (int i = 0; i < code; i++) {
-		digitalWrite(pin, HIGH);
-		delay(200);
-		digitalWrite(pin, LOW);
-		delay(200);
-	}
-	delay(1000);
 }
 
 
@@ -31,44 +29,52 @@ long door2LastDebounceTime = 0;
 
 	void setup(){
 		pinMode(11, OUTPUT); // led [Actuator]
-		pinMode(12, OUTPUT); // status [StateActuator]
-		pinMode(8, INPUT); // door1 [Sensor]
-		pinMode(9, INPUT); // door2 [Sensor]
+		pinMode(10, INPUT); // door1 [Sensor]
+		pinMode(12, INPUT); // door2 [Sensor]
+		screen.begin(16, 2); // screen [StateActuator] on BUS 1
 	}
 	void loop() {
+			bool entering = currentState != lastState;
+			lastState = currentState;
 			switch(currentState){
 
 				case closed:
-					digitalWrite(12, LOW); // status idle
 					digitalWrite(11,LOW);
+					if (entering) {
+						screen.clear();
+						screen.print("closed");
+					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(8) == HIGH && digitalRead(9) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(8) == HIGH && door1BounceGuard) {
+					else if( digitalRead(10) == HIGH && door1BounceGuard) {
 						door1LastDebounceTime = millis();
 						currentState = open;
 					}
-					else if( digitalRead(9) == HIGH && door2BounceGuard) {
+					else if( digitalRead(12) == HIGH && door2BounceGuard) {
 						door2LastDebounceTime = millis();
 						currentState = open;
 					}
 		
 				break;
 				case open:
-					digitalWrite(12, HIGH); // status busy
 					digitalWrite(11,HIGH);
+					if (entering) {
+						screen.clear();
+						screen.print("open");
+					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(8) == HIGH && digitalRead(9) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(8) == LOW && digitalRead(9) == LOW && door1BounceGuard && door2BounceGuard) {
+					else if( digitalRead(10) == LOW && digitalRead(12) == LOW && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = closed;
@@ -76,7 +82,11 @@ long door2LastDebounceTime = 0;
 		
 				break;
 				case doubleDoor:
-					blinkError(12, 3); // status
+					stopActuators();
+					if (entering) {
+						screen.clear();
+						screen.print("E doubleDoor");
+					}
 				break;
 		}
 	}

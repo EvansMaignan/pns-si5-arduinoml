@@ -1,0 +1,36 @@
+// Demo scenario: the screen shows the current state
+// The screen is plugged on BUS 1 (pins D2 to D9), the light is on D11, the
+// buttons on D10 and D12.
+// - Hold A alone: the light is on, the screen shows "pressA".
+// - Hold B alone: the light is on, the screen shows "pressB".
+// - Release the button: the light is off, the screen shows "idle".
+// - Push A and B together: error, the light goes off and the screen shows
+//   "E bothPressed" forever.
+app ScreenDemo initial state idle {
+	bricks
+		Actuator light : 11
+		StateActuator screen : bus 1
+		Sensor btnA : 10
+		Sensor btnB : 12
+
+	states
+		idle via screen {
+			light <= LOW
+			btnA is HIGH and btnB is HIGH => bothPressed
+			btnA is HIGH => pressA
+			btnB is HIGH => pressB
+		}
+		pressA via screen {
+			light <= HIGH
+			btnB is HIGH => bothPressed
+			btnA is LOW => idle
+		}
+		pressB via screen {
+			light <= HIGH
+			btnA is HIGH => bothPressed
+			btnB is LOW => idle
+		}
+
+	errors
+		bothPressed code 1 via screen
+}

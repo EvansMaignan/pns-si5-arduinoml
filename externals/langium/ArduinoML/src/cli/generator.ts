@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, ErrorState, isActuator, isNormalActuator, isSensor, Sensor, NormalState, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, ErrorState, isActuator, isSensor, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -32,8 +32,12 @@ enum STATE {`+[...app.states, ...app.errorStates].map(s => s.name).join(', ')+`}
 STATE currentState = `+app.initial.ref?.name+`;`
     ,NL);
 
+    const screen = app.bricks.find(isStateActuator)
+    if (screen) {
+        compileScreen(screen, fileNode)
+    }
     if (app.errorStates.length > 0) {
-        compileBlinkError(app, fileNode)
+        compileStopActuators(app, fileNode)
     }
 	
     for(const brick of app.bricks){
@@ -54,11 +58,21 @@ long `+brick.name+`LastDebounceTime = 0;
             compileActuator(brick,fileNode);
         }
 	}
+    if (screen) {
+        fileNode.append(`
+		`+screen.name+`.begin(16, 2); // `+screen.name+` [StateActuator] on BUS `+screen.bus)
+    }
 
 
     fileNode.append(`
 	}
-	void loop() {
+	void loop() {`)
+    if (screen) {
+        fileNode.append(`
+			bool entering = currentState != lastState;
+			lastState = currentState;`)
+    }
+    fileNode.append(`
 			switch(currentState){`,NL)
 			for(const state of app.states){
 				compileState(state, fileNode)
@@ -78,27 +92,42 @@ long `+brick.name+`LastDebounceTime = 0;
 
 	function compileActuator(actuator: Actuator, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
-		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [`+(isNormalActuator(actuator) ? 'Actuator' : actuator.$type)+`]`)
+		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [Actuator]`)
     }
 
-	// Switches every normal actuator off, then pulses the StateActuator `code`
-	// times and pauses, so the code can be counted.
-	function compileBlinkError(app: App, fileNode: CompositeGeneratorNode) {
-		const actuators = app.bricks.filter(isNormalActuator)
+	// BUS 1 of the shield, wired as LiquidCrystal(rs, rw, enable, d4, d5, d6, d7).
+	const BUS_PINS: Record<number, string> = { 1: '2, 3, 4, 5, 6, 7, 8' }
+
+	// -1 matches no state, so the initial state counts as entered.
+	function compileScreen(screen: StateActuator, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
-void blinkError(int pin, int code) {`)
-		for (const actuator of actuators) {
+#include <LiquidCrystal.h>
+LiquidCrystal `+screen.name+`(`+BUS_PINS[screen.bus]+`); // BUS `+screen.bus+`
+int lastState = -1;
+`,NL)
+	}
+
+	// Written only when the state is entered: loop() comes back here every
+	// tick, and clearing the screen every tick makes it flicker.
+	function compileShow(state: State, text: string, fileNode: CompositeGeneratorNode) {
+		const screen = state.actuator?.ref
+		if (screen) {
+			fileNode.append(`
+					if (entering) {
+						`+screen.name+`.clear();
+						`+screen.name+`.print("`+text+`");
+					}`)
+		}
+	}
+
+	function compileStopActuators(app: App, fileNode: CompositeGeneratorNode) {
+		fileNode.append(`
+void stopActuators() {`)
+		for (const actuator of app.bricks.filter(isActuator)) {
 			fileNode.append(`
 	digitalWrite(`+actuator.outputPin+`, LOW); // `+actuator.name+` off`)
 		}
 		fileNode.append(`
-	for (int i = 0; i < code; i++) {
-		digitalWrite(pin, HIGH);
-		delay(200);
-		digitalWrite(pin, LOW);
-		delay(200);
-	}
-	delay(1000);
 }
 `,NL)
 	}
@@ -107,7 +136,8 @@ void blinkError(int pin, int code) {`)
 	function compileErrorState(state: ErrorState, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
 				case `+state.name+`:
-					blinkError(`+state.actuator?.ref?.outputPin+`, `+state.code+`); // `+state.actuator?.ref?.name)
+					stopActuators();`)
+		compileShow(state, 'E '+state.name, fileNode)
 		fileNode.append(`
 				break;`)
 	}
@@ -120,13 +150,10 @@ void blinkError(int pin, int code) {`)
     function compileState(state: NormalState, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
 				case `+state.name+`:`)
-		if (state.actuator) {
-			fileNode.append(`
-					digitalWrite(`+state.actuator.ref?.outputPin+`, `+(state.status === 'busy' ? 'HIGH' : 'LOW')+`); // `+state.actuator.ref?.name+` `+state.status)
-		}
 		for(const action of state.actions){
 			compileAction(action, fileNode)
 		}
+		compileShow(state, state.name, fileNode)
 		compileTransitions(state.transitions, fileNode)
 		fileNode.append(`
 				break;`)
