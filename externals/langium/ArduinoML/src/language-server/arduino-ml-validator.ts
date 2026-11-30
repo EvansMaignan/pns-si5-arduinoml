@@ -87,21 +87,31 @@ export class ArduinoMlValidator {
         }
     }
 
+    // Checks the error side of the model: the StateActuator must show at
+    // least one state, and every error state needs a valid, unique code and a
+    // transition that leads to it.
     checkErrorStates(app: App, accept: ValidationAcceptor): void {
+        // A StateActuator that no state links to (via) never shows anything.
         for (const stateActuator of app.bricks.filter(isStateActuator)) {
             if (![...app.states, ...app.errorStates].some(state => state.actuator?.ref === stateActuator)) {
                 accept('warning', `State actuator '${stateActuator.name}' is used by no state.`, { node: stateActuator, property: 'name' });
             }
         }
+        // Every state some transition leads to. Error states have no
+        // transition, so only normal states can lead to an error state.
         const targets = new Set(app.states.flatMap(s => s.transitions.map(t => t.next?.ref)));
+        // Codes already taken, to report each duplicate once, on the later state.
         const seen = new Set<number>();
         for (const state of app.errorStates) {
+            // The code identifies the error, so it must be positive and unique.
             if (state.code < 1) {
                 accept('error', 'An error code must be at least 1.', { node: state, property: 'code' });
             } else if (seen.has(state.code)) {
                 accept('error', `Error code ${state.code} is already used by another error state.`, { node: state, property: 'code' });
             }
             seen.add(state.code);
+            // Error states cannot be the initial state (App.initial is a
+            // NormalState), so with no transition to it, it is dead code.
             if (!targets.has(state)) {
                 accept('warning', `Error state '${state.name}' is never reached.`, { node: state, property: 'name' });
             }
