@@ -20,20 +20,17 @@ interface Sensor extends Brick {
 	inputPin: number
 }
 
-// Any digital output. Only a NormalActuator can be driven by an action.
 interface Actuator extends Brick {
 	outputPin: number
 }
 
-// "Brick" is repeated because Langium 1.0 only accepts direct subtypes of
-// Brick in App.bricks. It changes nothing, Actuator already extends Brick.
-interface NormalActuator extends Actuator, Brick {}
-
-// Tells the user the status of the system on one pin (a LED, an active
-// buzzer...): off in an idle state, on in a busy state, blinking the code in
-// an error state. Its pin is reserved: no other brick can use it. Actions
-// reference NormalActuators only, so no action can drive it.
-interface StateActuator extends Actuator, Brick {}
+// Shows the status of the system: an LCD screen (16x2) plugged on a bus of
+// the shield. It shows the name of the current state, with "E " in front of
+// an error state. The bus pins are reserved: no other brick can use them.
+// Only BUS 1 (D2 to D9) is supported.
+interface StateActuator extends Brick {
+	bus: number
+}
 
 // actuator: the StateActuator that shows this state (optional for a normal
 // state, required for an error state).
@@ -43,19 +40,18 @@ interface State {
 }
 
 interface NormalState extends State {
-	status?: 'idle' | 'busy'
 	actions: Action[]
 	transitions: Transition[]
 }
 
-// Sink state: no action, no transition. Once entered, every normal actuator
-// is switched off and its StateActuator blinks the code forever.
+// Sink state: no action, no transition. Once entered, every actuator is
+// switched off and its StateActuator shows the error forever.
 interface ErrorState extends State {
 	code: number
 }
 
 interface Action {
-	actuator: @NormalActuator
+	actuator: @Actuator
 	value: Signal
 }
 
@@ -79,7 +75,7 @@ entry App returns App:
 	'app' name=ID 'initial' 'state' initial=[NormalState:ID]
 	'{'
 		'bricks'
-		(bricks+=NormalActuator | bricks+=StateActuator | bricks+=Sensor)+
+		(bricks+=Actuator | bricks+=StateActuator | bricks+=Sensor)+
 
 		'states'
 		(states+=NormalState)+
@@ -88,17 +84,17 @@ entry App returns App:
 		(errorStates+=ErrorState)+)?
 	'}';
 
-NormalActuator returns NormalActuator:
+Actuator returns Actuator:
 	'Actuator' name=ID ':' outputPin=INT;
 
 StateActuator returns StateActuator:
-	'StateActuator' name=ID ':' outputPin=INT;
+	'StateActuator' name=ID ':' 'bus' bus=INT;
 
 Sensor returns Sensor:
 	'Sensor' name=ID ':' inputPin=INT;
 
 NormalState returns NormalState:
-	name=ID (status=('idle' | 'busy') 'via' actuator=[StateActuator:ID])? '{'
+	name=ID ('via' actuator=[StateActuator:ID])? '{'
 		actions+=Action
 		(actions+=Action)*
 		transitions+=Transition
@@ -109,7 +105,7 @@ ErrorState returns ErrorState:
 	name=ID 'code' code=INT 'via' actuator=[StateActuator:ID];
 
 Action returns Action:
-	actuator=[NormalActuator:ID] '<=' value=Signal;
+	actuator=[Actuator:ID] '<=' value=Signal;
 
 Transition returns Transition:
 	conditions+=Condition ('and' conditions+=Condition)* '=>' next=[State:ID];

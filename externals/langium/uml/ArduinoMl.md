@@ -10,7 +10,6 @@ classDiagram
     class Action {
     }
     class Actuator {
-        <<abstract>>
         +number outputPin
     }
     class App {
@@ -25,10 +24,7 @@ classDiagram
     class ErrorState {
         +number code
     }
-    class NormalActuator {
-    }
     class NormalState {
-        +"idle" | "busy" status [0..1]
     }
     class Sensor {
         +number inputPin
@@ -41,16 +37,16 @@ classDiagram
         +string name
     }
     class StateActuator {
+        +number bus
     }
     class Transition {
     }
     Brick <|-- Actuator
-    Actuator <|-- NormalActuator
     Brick <|-- Sensor
-    Actuator <|-- StateActuator
+    Brick <|-- StateActuator
     State <|-- ErrorState
     State <|-- NormalState
-    Action --> "1" NormalActuator : actuator
+    Action --> "1" Actuator : actuator
     Action *--> "1" Signal : value
     App --> "1" NormalState : initial
     App *--> "1..*" Brick : bricks
