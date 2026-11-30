@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, ErrorState, isActuator, isSensor, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -165,9 +165,50 @@ void stopActuators() {`)
 					digitalWrite(`+action.actuator.ref?.outputPin+`,`+action.value.value+`);`)
 	}
 
+	/** Sensors read by a condition, in reading order (a sensor read twice appears twice). */
+	function sensorsOfCondition(condition: Condition): string[] {
+		if (isSensorCondition(condition)) {
+			return [condition.sensor.ref?.name ?? '']
+		}
+		if (isNotCondition(condition)) {
+			return sensorsOfCondition(condition.operand)
+		}
+		return sensorsOfCondition(condition.left).concat(sensorsOfCondition(condition.right))
+	}
+
 	function sensorsOf(transitions: Transition[]): string[] {
-		const names = transitions.flatMap(t => t.conditions.map(c => c.sensor.ref?.name ?? ''))
+		const names = transitions.flatMap(t => sensorsOfCondition(t.condition))
 		return names.filter((n, i) => names.indexOf(n) === i)
+	}
+
+	/** Binding strength of each operator, from the loosest: or (||) < and (&&) < not < sensor read. */
+	function precedence(condition: Condition): number {
+		if (isOrCondition(condition)) return 1
+		if (isAndCondition(condition)) return 2
+		if (isNotCondition(condition)) return 3
+		return 4
+	}
+
+	/** Compiles a condition to a C boolean expression, with parentheses only where the precedence needs them. */
+	function compileCondition(condition: Condition): string {
+		const operand = (child: Condition, min: number) => {
+			const code = compileCondition(child)
+			return precedence(child) < min ? '('+code+')' : code
+		}
+		if (isSensorCondition(condition)) {
+			return 'digitalRead('+condition.sensor.ref?.inputPin+') == '+condition.value.value
+		}
+		if (isNotCondition(condition)) {
+			const negated = condition.operand
+			if (isSensorCondition(negated)) {
+				return 'digitalRead('+negated.sensor.ref?.inputPin+') != '+negated.value.value
+			}
+			// In C, ! binds tighter than == and !=, so its operand is always parenthesized.
+			return '!('+compileCondition(negated)+')'
+		}
+		const level = precedence(condition)
+		const operator = isOrCondition(condition) ? ' || ' : ' && '
+		return operand(condition.left, level)+operator+operand(condition.right, level)
 	}
 
 	function compileTransitions(transitions: Transition[], fileNode:CompositeGeneratorNode) {
@@ -176,10 +217,12 @@ void stopActuators() {`)
 		 			`+name+`BounceGuard = millis() - `+name+`LastDebounceTime > debounce;`)
 		}
 		transitions.forEach((transition, i) => {
-			const reads = transition.conditions.map(c => 'digitalRead('+c.sensor.ref?.inputPin+') == '+c.value.value)
+			// The transition fires only when its condition holds and none of the sensors it reads has bounced recently.
+			const condition = transition.condition
 			const guards = sensorsOf([transition]).map(n => n+'BounceGuard')
+			const test = guards.length > 0 && precedence(condition) < 2 ? '('+compileCondition(condition)+')' : compileCondition(condition)
 			fileNode.append(`
-					`+(i === 0 ? '' : 'else ')+`if( `+reads.concat(guards).join(' && ')+`) {`)
+					`+(i === 0 ? '' : 'else ')+`if( `+[test].concat(guards).join(' && ')+`) {`)
 			for(const name of sensorsOf([transition])){
 				fileNode.append(`
 						`+name+`LastDebounceTime = millis();`)
