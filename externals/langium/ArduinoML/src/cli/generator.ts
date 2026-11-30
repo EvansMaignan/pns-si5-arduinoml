@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -39,6 +39,10 @@ STATE currentState = `+app.initial.ref?.name+`;`
     if (app.errorStates.length > 0) {
         compileStopActuators(app, fileNode)
     }
+    const errorLed = app.bricks.find(isErrorLed)
+    if (errorLed) {
+        compileBlinkError(errorLed.outputPin, fileNode)
+    }
 	
     for(const brick of app.bricks){
         if (isSensor(brick)){
@@ -56,6 +60,9 @@ long `+brick.name+`LastDebounceTime = 0;
        		compileSensor(brick,fileNode);
 		}else if (isActuator(brick)){
             compileActuator(brick,fileNode);
+        }else if (isErrorLed(brick)){
+            fileNode.append(`
+		pinMode(`+brick.outputPin+`, OUTPUT); // `+brick.name+` [ErrorLed]`)
         }
 	}
     if (screen) {
@@ -139,12 +146,32 @@ void stopActuators() {`)
 `,NL)
 	}
 
+	// Exception throwing: the error LED blinks the code (3 blinks for error 3),
+	// then stays off for a pause. blinkError blocks for one whole sequence:
+	// an error state is a sink with nothing else to do, and loop() calls it
+	// again, so the sequence repeats forever.
+	function compileBlinkError(pin: number, fileNode: CompositeGeneratorNode) {
+		fileNode.append(`
+void blinkError(int code) {
+	for (int i = 0; i < code; i++) {
+		digitalWrite(`+pin+`, HIGH);
+		delay(200);
+		digitalWrite(`+pin+`, LOW);
+		delay(200);
+	}
+	delay(1000);
+}
+`,NL)
+	}
+
 	// No transition is generated: the sketch stays in this state forever.
 	function compileErrorState(state: ErrorState, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
 				case `+state.name+`:
 					stopActuators();`)
 		compileShow(state, 'E '+state.name, fileNode)
+		fileNode.append(`
+					blinkError(`+state.code+`);`)
 		fileNode.append(`
 				break;`)
 	}
