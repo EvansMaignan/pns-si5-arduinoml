@@ -36,6 +36,8 @@ long door2LastDebounceTime = 0;
 	void loop() {
 			bool entering = currentState != lastState;
 			lastState = currentState;
+			int door1Value = digitalRead(10);
+			int door2Value = digitalRead(12);
 			switch(currentState){
 
 				case closed:
@@ -46,16 +48,18 @@ long door2LastDebounceTime = 0;
 					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(10) == HIGH && door1BounceGuard) {
+					else if( door1Value == HIGH && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
+						door2LastDebounceTime = millis();
 						currentState = open;
 					}
-					else if( digitalRead(12) == HIGH && door2BounceGuard) {
+					else if( door1Value == LOW && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
+						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = open;
 					}
@@ -69,12 +73,12 @@ long door2LastDebounceTime = 0;
 					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(10) == LOW && digitalRead(12) == LOW && door1BounceGuard && door2BounceGuard) {
+					else if( door1Value == LOW && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = closed;
