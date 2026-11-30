@@ -5,7 +5,7 @@ app VerySimpleAlarm initial state off {
 	bricks
 		Actuator led : 12
 		Actuator buzzer : 11
-		Sensor button : 8
+		Sensor button : 10
 
 	states
 		off {

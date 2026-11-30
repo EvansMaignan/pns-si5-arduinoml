@@ -1,4 +1,4 @@
-// Demo scenario: the screen shows the current state
+// Extension scenario: exception throwing (exclusive buttons)
 // The screen is plugged on BUS 1 (pins D2 to D9), the light is on D11, the
 // buttons on D10 and D12.
 // - Hold A alone: the light is on, the screen shows "pressA".
@@ -6,7 +6,7 @@
 // - Release the button: the light is off, the screen shows "idle".
 // - Push A and B together: error, the light goes off and the screen shows
 //   "E bothPressed" forever.
-app ScreenDemo initial state idle {
+app ExclusiveButtonsError initial state idle {
 	bricks
 		Actuator light : 11
 		StateActuator screen : bus 1
