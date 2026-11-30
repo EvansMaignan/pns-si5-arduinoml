@@ -1,8 +1,11 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isActuator, isAndCondition, isNotCondition, isOrCondition, isSensorCondition, isStateActuator, isSensor, NormalState } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensorCondition, isStateActuator, isSensor, NormalState } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 const LCD_COLUMNS = 16;
+
+// Beyond this, the blinks of an error code are hard to count by eye.
+const MAX_BLINKS = 9;
 
 // Pins taken by each bus of the shield (the whole bus, from its datasheet).
 const BUS_PINS: Record<number, number[]> = { 1: [2, 3, 4, 5, 6, 7, 8, 9] };
@@ -52,7 +55,7 @@ export function registerValidationChecks(services: ArduinoMlServices) {
     const registry = services.validation.ValidationRegistry;
     const validator = services.validation.ArduinoMlValidator;
     const checks: ValidationChecks<ArduinoMlAstType> = {
-        App: [validator.checkNothing, validator.checkStateActuators, validator.checkPins, validator.checkErrorStates],
+        App: [validator.checkNothing, validator.checkStateActuators, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
         NormalState: validator.checkConditions
     };
     registry.register(checks, validator);
@@ -106,7 +109,7 @@ export class ArduinoMlValidator {
             }
         }
         for (const brick of app.bricks.filter(b => !isStateActuator(b))) {
-            const pin = isSensor(brick) ? brick.inputPin : isActuator(brick) ? brick.outputPin : undefined;
+            const pin = isSensor(brick) ? brick.inputPin : isActuator(brick) || isErrorLed(brick) ? brick.outputPin : undefined;
             if (pin === undefined) {
                 continue;
             }
@@ -120,7 +123,7 @@ export class ArduinoMlValidator {
                 : `Pin ${pin} is already used by '${owner.name}'.`;
             if (isSensor(brick)) {
                 accept('error', message, { node: brick, property: 'inputPin' });
-            } else if (isActuator(brick)) {
+            } else if (isActuator(brick) || isErrorLed(brick)) {
                 accept('error', message, { node: brick, property: 'outputPin' });
             }
         }
@@ -202,6 +205,27 @@ export class ArduinoMlValidator {
                 break;
             }
         });
+    }
+
+    // Exception throwing: an error is signaled by the ErrorLed blinking its
+    // code, so a model with error states needs exactly one ErrorLed, and the
+    // code must stay countable by eye.
+    checkErrorLed(app: App, accept: ValidationAcceptor): void {
+        const errorLeds = app.bricks.filter(isErrorLed);
+        for (const errorLed of errorLeds.slice(1)) {
+            accept('error', 'Only one error LED can be declared.', { node: errorLed, property: 'name' });
+        }
+        if (app.errorStates.length > 0 && errorLeds.length === 0) {
+            accept('error', 'Error states need an ErrorLed brick to blink their code.', { node: app.errorStates[0], property: 'name' });
+        }
+        if (app.errorStates.length === 0) {
+            for (const errorLed of errorLeds) {
+                accept('warning', `Error LED '${errorLed.name}' is used by no error state.`, { node: errorLed, property: 'name' });
+            }
+        }
+        for (const state of app.errorStates.filter(s => s.code > MAX_BLINKS)) {
+            accept('warning', `Code ${state.code} means ${state.code} blinks in a row: hard to count, keep codes up to ${MAX_BLINKS}.`, { node: state, property: 'code' });
+        }
     }
 
 }
