@@ -15,7 +15,7 @@ long buttonLastDebounceTime = 0;
 	void setup(){
 		pinMode(12, OUTPUT); // led [Actuator]
 		pinMode(11, OUTPUT); // buzzer [Actuator]
-		pinMode(8, INPUT); // button [Sensor]
+		pinMode(10, INPUT); // button [Sensor]
 	}
 	void loop() {
 			switch(currentState){
@@ -24,7 +24,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,LOW);
 					digitalWrite(11,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == HIGH && buttonBounceGuard) {
+					if( digitalRead(10) == HIGH && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = buzzPressed;
 					}
@@ -34,7 +34,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,LOW);
 					digitalWrite(11,HIGH);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == LOW && buttonBounceGuard) {
+					if( digitalRead(10) == LOW && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = buzz;
 					}
@@ -44,7 +44,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,LOW);
 					digitalWrite(11,HIGH);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == HIGH && buttonBounceGuard) {
+					if( digitalRead(10) == HIGH && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = ledPressed;
 					}
@@ -54,7 +54,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,HIGH);
 					digitalWrite(11,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == LOW && buttonBounceGuard) {
+					if( digitalRead(10) == LOW && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = ledOn;
 					}
@@ -64,7 +64,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,HIGH);
 					digitalWrite(11,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == HIGH && buttonBounceGuard) {
+					if( digitalRead(10) == HIGH && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = offPressed;
 					}
@@ -74,7 +74,7 @@ long buttonLastDebounceTime = 0;
 					digitalWrite(12,LOW);
 					digitalWrite(11,LOW);
 		 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-					if( digitalRead(8) == LOW && buttonBounceGuard) {
+					if( digitalRead(10) == LOW && buttonBounceGuard) {
 						buttonLastDebounceTime = millis();
 						currentState = off;
 					}

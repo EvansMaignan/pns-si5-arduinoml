@@ -6,7 +6,7 @@
 app StateBasedAlarm initial state off {
 	bricks
 		Actuator led : 12
-		Sensor button : 8
+		Sensor button : 10
 
 	states
 		off {
