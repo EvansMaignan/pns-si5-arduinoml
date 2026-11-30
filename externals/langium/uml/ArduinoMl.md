@@ -24,6 +24,9 @@ classDiagram
     class Condition {
         <<abstract>>
     }
+    class ErrorLed {
+        +number outputPin
+    }
     class ErrorState {
         +number code
     }
@@ -55,6 +58,7 @@ classDiagram
     Condition <|-- NotCondition
     Condition <|-- SensorCondition
     Brick <|-- Actuator
+    Brick <|-- ErrorLed
     Brick <|-- Sensor
     Brick <|-- StateActuator
     State <|-- ErrorState

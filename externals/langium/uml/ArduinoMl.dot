@@ -7,6 +7,7 @@ digraph ArduinoMl {
     App [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>App</B></TD></TR><TR><TD ALIGN="LEFT">name : string<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Brick [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Brick</I></TD></TR><TR><TD ALIGN="LEFT">name : string<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Condition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Condition</I></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
+    ErrorLed [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>ErrorLed</B></TD></TR><TR><TD ALIGN="LEFT">outputPin : number<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     ErrorState [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>ErrorState</B></TD></TR><TR><TD ALIGN="LEFT">code : number<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     NormalState [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>NormalState</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     NotCondition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>NotCondition</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
@@ -22,6 +23,7 @@ digraph ArduinoMl {
     NotCondition -> Condition [arrowhead=empty];
     SensorCondition -> Condition [arrowhead=empty];
     Actuator -> Brick [arrowhead=empty];
+    ErrorLed -> Brick [arrowhead=empty];
     Sensor -> Brick [arrowhead=empty];
     StateActuator -> Brick [arrowhead=empty];
     ErrorState -> State [arrowhead=empty];

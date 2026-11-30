@@ -17,6 +17,17 @@ void stopActuators() {
 }
 
 
+void blinkError(int code) {
+	for (int i = 0; i < code; i++) {
+		digitalWrite(13, HIGH);
+		delay(200);
+		digitalWrite(13, LOW);
+		delay(200);
+	}
+	delay(1000);
+}
+
+
 bool door1BounceGuard = false;
 long door1LastDebounceTime = 0;
 
@@ -29,6 +40,7 @@ long door2LastDebounceTime = 0;
 
 	void setup(){
 		pinMode(11, OUTPUT); // led [Actuator]
+		pinMode(13, OUTPUT); // red [ErrorLed]
 		pinMode(10, INPUT); // door1 [Sensor]
 		pinMode(12, INPUT); // door2 [Sensor]
 		screen.begin(16, 2); // screen [StateActuator] on BUS 1
@@ -91,6 +103,7 @@ long door2LastDebounceTime = 0;
 						screen.clear();
 						screen.print("E doubleDoor");
 					}
+					blinkError(3);
 				break;
 		}
 	}
