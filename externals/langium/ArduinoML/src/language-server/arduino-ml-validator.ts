@@ -1,8 +1,6 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isSensorCondition, isStateActuator, NormalState } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isScreen, isSensorCondition, NormalState } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
-
-const LCD_COLUMNS = 16;
 
 // Beyond this, the blinks of an error code are hard to count by eye.
 const MAX_BLINKS = 9;
@@ -55,7 +53,7 @@ export function registerValidationChecks(services: ArduinoMlServices) {
     const registry = services.validation.ValidationRegistry;
     const validator = services.validation.ArduinoMlValidator;
     const checks: ValidationChecks<ArduinoMlAstType> = {
-        App: [validator.checkNothing, validator.checkStateActuators, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
+        App: [validator.checkNothing, validator.checkScreens, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
         NormalState: validator.checkConditions
     };
     registry.register(checks, validator);
@@ -75,37 +73,26 @@ export class ArduinoMlValidator {
         }
     }
 
-    // One StateActuator at most, on a supported bus, and every state it shows
-    // must fit on its 16 columns ("E " in front of an error state).
-    checkStateActuators(app: App, accept: ValidationAcceptor): void {
-        const stateActuators = app.bricks.filter(isStateActuator);
-        for (const stateActuator of stateActuators.slice(1)) {
-            accept('error', 'Only one state actuator can be declared.', { node: stateActuator, property: 'name' });
+    // One screen at most, on a supported bus.
+    checkScreens(app: App, accept: ValidationAcceptor): void {
+        const screens = app.bricks.filter(isScreen);
+        for (const screen of screens.slice(1)) {
+            accept('error', 'Only one screen can be declared.', { node: screen, property: 'name' });
         }
-        for (const stateActuator of stateActuators) {
-            if (!(stateActuator.bus in BUS_PINS)) {
-                accept('error', `Only BUS ${Object.keys(BUS_PINS).join(', ')} is supported.`, { node: stateActuator, property: 'bus' });
-            }
-        }
-        for (const state of app.states.filter(s => s.actuator)) {
-            if (state.name.length > LCD_COLUMNS) {
-                accept('error', `'${state.name}' does not fit on the screen (${LCD_COLUMNS} characters max).`, { node: state, property: 'name' });
-            }
-        }
-        for (const state of app.errorStates) {
-            if (2 + state.name.length > LCD_COLUMNS) {
-                accept('error', `'E ${state.name}' does not fit on the screen (${LCD_COLUMNS} characters max).`, { node: state, property: 'name' });
+        for (const screen of screens) {
+            if (!(screen.bus in BUS_PINS)) {
+                accept('error', `Only BUS ${Object.keys(BUS_PINS).join(', ')} is supported.`, { node: screen, property: 'bus' });
             }
         }
     }
 
-    // A pin is used by one brick only. The StateActuator comes first, so the
-    // error lands on the other brick: the pins of its bus are reserved.
+    // A pin is used by one brick only. The screen comes first, so the error
+    // lands on the other brick: the pins of its bus are reserved.
     checkPins(app: App, accept: ValidationAcceptor): void {
         const owners = new Map<number, Brick>();
-        for (const stateActuator of app.bricks.filter(isStateActuator)) {
-            for (const pin of BUS_PINS[stateActuator.bus] ?? []) {
-                owners.set(pin, stateActuator);
+        for (const screen of app.bricks.filter(isScreen)) {
+            for (const pin of BUS_PINS[screen.bus] ?? []) {
+                owners.set(pin, screen);
             }
         }
         for (const brick of app.bricks.filter(isDigitalBrick)) {
@@ -115,23 +102,16 @@ export class ArduinoMlValidator {
                 owners.set(pin, brick);
                 continue;
             }
-            const message = isStateActuator(owner)
-                ? `Pin ${pin} is reserved by the state actuator '${owner.name}' (BUS ${owner.bus}).`
+            const message = isScreen(owner)
+                ? `Pin ${pin} is reserved by the screen '${owner.name}' (BUS ${owner.bus}).`
                 : `Pin ${pin} is already used by '${owner.name}'.`;
             accept('error', message, { node: brick, property: 'pin' });
         }
     }
 
-    // Checks the error side of the model: the StateActuator must show at
-    // least one state, and every error state needs a valid, unique code and a
-    // transition that leads to it.
+    // Checks the error side of the model: every error state needs a valid,
+    // unique code and a transition that leads to it.
     checkErrorStates(app: App, accept: ValidationAcceptor): void {
-        // A StateActuator that no state links to (via) never shows anything.
-        for (const stateActuator of app.bricks.filter(isStateActuator)) {
-            if (![...app.states, ...app.errorStates].some(state => state.actuator?.ref === stateActuator)) {
-                accept('warning', `State actuator '${stateActuator.name}' is used by no state.`, { node: stateActuator, property: 'name' });
-            }
-        }
         // Every state some transition leads to. Error states have no
         // transition, so only normal states can lead to an error state.
         const targets = new Set(app.states.flatMap(s => s.transitions.map(t => t.next?.ref)));

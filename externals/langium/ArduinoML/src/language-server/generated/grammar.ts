@@ -178,7 +178,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           "isOptional": false
         }
       ],
-      "name": "StateActuator",
+      "name": "Screen",
       "superTypes": [
         {
           "$ref": "#/interfaces@1"
@@ -213,21 +213,6 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           ],
           "name": "name",
           "isOptional": false
-        },
-        {
-          "$type": "TypeAttribute",
-          "typeAlternatives": [
-            {
-              "$type": "AtomType",
-              "isRef": true,
-              "refType": {
-                "$ref": "#/interfaces@5"
-              },
-              "isArray": false
-            }
-          ],
-          "name": "actuator",
-          "isOptional": true
         }
       ],
       "name": "State",
@@ -846,7 +831,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
     },
     {
       "$type": "ParserRule",
-      "name": "StateActuator",
+      "name": "Screen",
       "returnType": {
         "$ref": "#/interfaces@5"
       },
@@ -855,7 +840,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
         "elements": [
           {
             "$type": "Keyword",
-            "value": "StateActuator"
+            "value": "Screen"
           },
           {
             "$type": "Assignment",
@@ -970,35 +955,6 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             }
           },
           {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": "via"
-              },
-              {
-                "$type": "Assignment",
-                "feature": "actuator",
-                "operator": "=",
-                "terminal": {
-                  "$type": "CrossReference",
-                  "type": {
-                    "$ref": "#/interfaces@5"
-                  },
-                  "terminal": {
-                    "$type": "RuleCall",
-                    "rule": {
-                      "$ref": "#/rules@16"
-                    },
-                    "arguments": []
-                  },
-                  "deprecatedSyntax": false
-                }
-              }
-            ],
-            "cardinality": "?"
-          },
-          {
             "$type": "Keyword",
             "value": "{"
           },
@@ -1101,35 +1057,6 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               },
               "arguments": []
             }
-          },
-          {
-            "$type": "Group",
-            "elements": [
-              {
-                "$type": "Keyword",
-                "value": "via"
-              },
-              {
-                "$type": "Assignment",
-                "feature": "actuator",
-                "operator": "=",
-                "terminal": {
-                  "$type": "CrossReference",
-                  "type": {
-                    "$ref": "#/interfaces@5"
-                  },
-                  "terminal": {
-                    "$type": "RuleCall",
-                    "rule": {
-                      "$ref": "#/rules@16"
-                    },
-                    "arguments": []
-                  },
-                  "deprecatedSyntax": false
-                }
-              }
-            ],
-            "cardinality": "?"
           }
         ]
       },

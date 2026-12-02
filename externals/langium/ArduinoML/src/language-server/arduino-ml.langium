@@ -26,11 +26,9 @@ interface Sensor extends DigitalBrick, Brick {}
 
 interface Actuator extends DigitalBrick, Brick {}
 
-// Shows the status of the system: an LCD screen (16x2) plugged on a bus of
-// the shield. It shows the name of the current state, with "E " in front of
-// an error state. The bus pins are reserved: no other brick can use them.
-// Only BUS 1 (D2 to D9) is supported.
-interface StateActuator extends Brick {
+// An LCD screen (16x2) plugged on a bus of the shield. The bus pins are
+// reserved: no other brick can use them. Only BUS 1 (D2 to D9) is supported.
+interface Screen extends Brick {
 	bus: number
 }
 
@@ -39,10 +37,8 @@ interface StateActuator extends Brick {
 // Actuator, so no action can drive it: only the error states use it.
 interface ErrorLed extends DigitalBrick, Brick {}
 
-// actuator: the StateActuator that shows this state (optional).
 interface State {
 	name: string
-	actuator?: @StateActuator
 }
 
 interface NormalState extends State {
@@ -51,8 +47,8 @@ interface NormalState extends State {
 }
 
 // Sink state: no action, no transition. Once entered, every actuator is
-// switched off, the ErrorLed blinks the code forever, and the StateActuator,
-// if any, shows the error.
+// switched off, the screen, if any, is cleared, and the ErrorLed blinks the
+// code forever. The error is shown by the LED only.
 interface ErrorState extends State {
 	code: number
 }
@@ -99,7 +95,7 @@ entry App returns App:
 	'app' name=ID 'initial' 'state' initial=[NormalState:ID]
 	'{'
 		'bricks'
-		(bricks+=Actuator | bricks+=StateActuator | bricks+=ErrorLed | bricks+=Sensor)+
+		(bricks+=Actuator | bricks+=Screen | bricks+=ErrorLed | bricks+=Sensor)+
 
 		'states'
 		(states+=NormalState)+
@@ -114,14 +110,14 @@ Actuator returns Actuator:
 ErrorLed returns ErrorLed:
 	'ErrorLed' name=ID ':' pin=INT;
 
-StateActuator returns StateActuator:
-	'StateActuator' name=ID ':' 'bus' bus=INT;
+Screen returns Screen:
+	'Screen' name=ID ':' 'bus' bus=INT;
 
 Sensor returns Sensor:
 	'Sensor' name=ID ':' pin=INT;
 
 NormalState returns NormalState:
-	name=ID ('via' actuator=[StateActuator:ID])? '{'
+	name=ID '{'
 		actions+=WriteAction
 		(actions+=WriteAction)*
 		transitions+=Transition
@@ -129,7 +125,7 @@ NormalState returns NormalState:
 	'}';
 
 ErrorState returns ErrorState:
-	name=ID 'code' code=INT ('via' actuator=[StateActuator:ID])?;
+	name=ID 'code' code=INT;
 
 WriteAction returns WriteAction:
 	actuator=[Actuator:ID] '<=' value=('HIGH' | 'LOW');

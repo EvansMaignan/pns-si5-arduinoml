@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, isWriteAction, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isErrorState, isNotCondition, isOrCondition, isScreen, isSensor, isSensorCondition, isWriteAction, Screen, Sensor, NormalState, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -32,7 +32,7 @@ enum STATE {`+[...app.states, ...app.errorStates].map(s => s.name).join(', ')+`}
 STATE currentState = `+app.initial.ref?.name+`;`
     ,NL);
 
-    const screen = app.bricks.find(isStateActuator)
+    const screen = app.bricks.find(isScreen)
     if (screen) {
         compileScreen(screen, fileNode)
     }
@@ -67,18 +67,13 @@ long `+brick.name+`LastDebounceTime = 0;
 	}
     if (screen) {
         fileNode.append(`
-		`+screen.name+`.begin(16, 2); // `+screen.name+` [StateActuator] on BUS `+screen.bus)
+		`+screen.name+`.begin(16, 2); // `+screen.name+` [Screen] on BUS `+screen.bus)
     }
 
 
     fileNode.append(`
 	}
 	void loop() {`)
-    if (screen) {
-        fileNode.append(`
-			bool entering = currentState != lastState;
-			lastState = currentState;`)
-    }
     // Each sensor is read once per tick, before the conditions are tested:
     // every condition sees the same value, even when a pin changes while they
     // are evaluated (a bouncing button read twice could give HIGH then LOW).
@@ -89,7 +84,7 @@ long `+brick.name+`LastDebounceTime = 0;
     fileNode.append(`
 			switch(currentState){`,NL)
 			for(const state of app.states){
-				compileState(state, fileNode)
+				compileState(state, screen, fileNode)
             }
 			for(const state of app.errorStates){
 				compileErrorState(state, fileNode)
@@ -112,26 +107,11 @@ long `+brick.name+`LastDebounceTime = 0;
 	// BUS 1 of the shield, wired as LiquidCrystal(rs, rw, enable, d4, d5, d6, d7).
 	const BUS_PINS: Record<number, string> = { 1: '2, 3, 4, 5, 6, 7, 8' }
 
-	// -1 matches no state, so the initial state counts as entered.
-	function compileScreen(screen: StateActuator, fileNode: CompositeGeneratorNode) {
+	function compileScreen(screen: Screen, fileNode: CompositeGeneratorNode) {
 		fileNode.append(`
 #include <LiquidCrystal.h>
 LiquidCrystal `+screen.name+`(`+BUS_PINS[screen.bus]+`); // BUS `+screen.bus+`
-int lastState = -1;
 `,NL)
-	}
-
-	// Written only when the state is entered: loop() comes back here every
-	// tick, and clearing the screen every tick makes it flicker.
-	function compileShow(state: State, text: string, fileNode: CompositeGeneratorNode) {
-		const screen = state.actuator?.ref
-		if (screen) {
-			fileNode.append(`
-					if (entering) {
-						`+screen.name+`.clear();
-						`+screen.name+`.print("`+text+`");
-					}`)
-		}
 	}
 
 	function compileStopActuators(app: App, fileNode: CompositeGeneratorNode) {
@@ -169,7 +149,6 @@ void blinkError(int code) {
 		fileNode.append(`
 				case `+state.name+`:
 					stopActuators();`)
-		compileShow(state, 'E '+state.name, fileNode)
 		fileNode.append(`
 					blinkError(`+state.code+`);`)
 		fileNode.append(`
@@ -181,14 +160,13 @@ void blinkError(int code) {
 		pinMode(`+sensor.pin+`, INPUT); // `+sensor.name+` [Sensor]`)
 	}
 
-    function compileState(state: NormalState, fileNode: CompositeGeneratorNode) {
+    function compileState(state: NormalState, screen: Screen | undefined, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
 				case `+state.name+`:`)
 		for(const action of state.actions){
 			compileAction(action, fileNode)
 		}
-		compileShow(state, state.name, fileNode)
-		compileTransitions(state.transitions, fileNode)
+		compileTransitions(state.transitions, screen, fileNode)
 		fileNode.append(`
 				break;`)
     }
@@ -253,7 +231,7 @@ void blinkError(int code) {
 		return operand(condition.left, level)+operator+operand(condition.right, level)
 	}
 
-	function compileTransitions(transitions: Transition[], fileNode:CompositeGeneratorNode) {
+	function compileTransitions(transitions: Transition[], screen: Screen | undefined, fileNode:CompositeGeneratorNode) {
 		for(const name of sensorsOf(transitions)){
 			fileNode.append(`
 		 			`+name+`BounceGuard = millis() - `+name+`LastDebounceTime > debounce;`)
@@ -270,7 +248,14 @@ void blinkError(int code) {
 						`+name+`LastDebounceTime = millis();`)
 			}
 			fileNode.append(`
-						currentState = `+transition.next.ref?.name+`;
+						currentState = `+transition.next.ref?.name+`;`)
+			// An error is shown by the LED only: the screen is cleared once, when
+			// the error is entered, so that no message of the last state stays on it.
+			if (screen && isErrorState(transition.next.ref)) {
+				fileNode.append(`
+						`+screen.name+`.clear();`)
+			}
+			fileNode.append(`
 					}`)
 		})
 		fileNode.append(`

@@ -20,12 +20,11 @@ Erroneous situations are modeled as special states. These error states are sinks
 app DoubleDoorError initial state closed {
 	bricks
 		Actuator led : 11
-		StateActuator screen : bus 1
 		ErrorLed red : 13
 		Sensor door1 : 10
 		Sensor door2 : 12
 	states
-		closed via screen {
+		closed {
 			led <= LOW
 			door1 is HIGH and door2 is HIGH => doubleDoor
 			door1 is HIGH and door2 is LOW => open
@@ -33,7 +32,7 @@ app DoubleDoorError initial state closed {
 		}
 		...
 	errors
-		doubleDoor code 3 via screen
+		doubleDoor code 3
 }
 ```
 
@@ -42,6 +41,7 @@ app DoubleDoorError initial state closed {
 | `ErrorState` is its own subclass of the abstract `State`, declared in a separate `errors` section | The sink is enforced by the abstract syntax: an `ErrorState` has no `actions` or `transitions` feature, so a transition leaving an error cannot even be written. No validation rule is needed for it. |
 | A transition reaches an error like any other state (`next=[State]`) | Detecting an error is a condition like any other, so it gets the whole condition language (`and`, `or`, `not`) and its checks. |
 | `ErrorLed` is a `Brick` but not an `Actuator` | `Action.actuator` references an `Actuator`, so `red <= HIGH` is rejected by the linker: only the error states drive the LED, the user cannot switch it by mistake. |
+| The error is shown by the LED only | The subject signals an error with the red LED and nothing else. A screen, if the model has one, is cleared when the error is entered, so that it does not keep showing the last normal state. |
 | The LED is declared with its pin (`ErrorLed red : 13`) instead of a fixed port | The validator checks its pin against the other bricks like any brick. The subject takes D12 as an example; our scenarios use D12 for a button and put the LED on D13, which is also the LED built into the Uno. |
 | `code` is an integer, at least 1 and unique | The code is what the LED shows, so it must be countable and identify one error. |
 
@@ -49,7 +49,7 @@ app DoubleDoorError initial state closed {
 
 - `blinkError(code)`: the LED blinks `code` times (200 ms on, 200 ms off), then stays off for 1 s. It blocks for one whole sequence. That is acceptable because an error state is a sink with nothing else to do, and `loop()` calls it again, so the sequence repeats forever.
 - `stopActuators()`: every actuator is switched off when the sketch is in an error state. The subject does not ask for it; a blocked system should not keep a buzzer ringing.
-- If the error state is linked to a screen (`via screen`), the screen shows `E doubleDoor`, once, when the state is entered.
+- If the model declares a screen, the transition that enters the error clears it, once (`lcd.clear()` right after `currentState = doubleDoor;`).
 
 ### Validation
 
@@ -66,9 +66,8 @@ app DoubleDoorError initial state closed {
 
 ### What we add on purpose
 
-1. **A screen that shows the current state** (`StateActuator`, `via screen`), for every state and not only errors. Its messages are checked statically (16 columns, 14 for `E ` + an error name) and its bus pins (D2 to D9) are reserved. This borrows two requirements of the *LCD screen* extension, but we do not claim that extension: it asks to display sensor or actuator values, which we do not do.
-2. **Boolean conditions** (`or`, `not`, parentheses) with a truth-table validation. An error is usually a forbidden combination of sensors ("both doors open"), and the normal transitions must exclude it ("exactly one door open"). The validator proves that the transition to the error can fire, and warns when a normal transition overlaps it, i.e. when the order of the lines silently decides between normal behavior and error.
-3. **One read per sensor and per tick**, so the error condition and the normal conditions see the same values.
+1. **Boolean conditions** (`or`, `not`, parentheses) with a truth-table validation. An error is usually a forbidden combination of sensors ("both doors open"), and the normal transitions must exclude it ("exactly one door open"). The validator proves that the transition to the error can fire, and warns when a normal transition overlaps it, i.e. when the order of the lines silently decides between normal behavior and error.
+2. **One read per sensor and per tick**, so the error condition and the normal conditions see the same values.
 
 ### Limits
 
