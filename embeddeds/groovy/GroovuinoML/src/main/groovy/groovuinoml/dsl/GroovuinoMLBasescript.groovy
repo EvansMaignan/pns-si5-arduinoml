@@ -53,16 +53,16 @@ abstract class GroovuinoMLBasescript extends Script {
 			def target = brick instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(brick) : brick
 			def print = { int line, Object[] parts ->
 				Print print = new Print()
-				print.setScreen((Screen) target)
+				print.setScreen((Screen) expect(target, Screen, "a screen", "shows a message"))
 				print.setLine(line)
 				// a quoted text is shown as is, a brick by its value
-				parts.each { part -> print.getParts().add(part instanceof CharSequence ? new Text(part.toString()) : new BrickValue((DigitalBrick) part)) }
+				parts.each { part -> print.getParts().add(part instanceof CharSequence ? new Text(part.toString()) : new BrickValue((DigitalBrick) expect(part, DigitalBrick, "a sensor or an actuator", "is shown by its value"))) }
 				actions.add(print)
 				[and: closure]
 			}
 			[becomes: { signal ->
 				WriteAction action = new WriteAction()
-				action.setActuator((Actuator) target)
+				action.setActuator((Actuator) expect(target, Actuator, "an actuator", "becomes high or low"))
 				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
 				actions.add(action)
 				[and: closure]
@@ -73,6 +73,16 @@ abstract class GroovuinoMLBasescript extends Script {
 		[means: closure]
 	}
 	
+	// The DSL types are checked when the script runs: report a wrong brick as a
+	// model error rather than a cast exception.
+	protected Object expect(Object element, Class type, String kind, String what) {
+		if (!type.isInstance(element)) {
+			String name = element.respondsTo('getName') ? "'${element.getName()}'" : "'${element}'"
+			throw new InvalidModelException(["${name} is not ${kind}: only ${kind} ${what}.".toString()])
+		}
+		element
+	}
+
 	// initial state
 	def initial(state) {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (NormalState)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (NormalState)state)
