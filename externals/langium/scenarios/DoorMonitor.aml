@@ -1,0 +1,35 @@
+// Screen scenario: the double door of DoubleDoorError, monitored on a screen.
+// The screen (BUS 1, pins D2 to D9) shows the value of both doors on line 1,
+// and the LED and the state on line 2:
+//   D1 HIGH D2 LOW
+//   LED HIGH open
+// If both doors are open at the same time, the sketch enters the error state:
+// the LED goes off, the screen is cleared, and the red LED (D13) blinks the
+// error code 3 forever.
+app DoorMonitor initial state closed {
+	bricks
+		Actuator led : 11
+		Screen lcd : bus 1
+		ErrorLed red : 13
+		Sensor door1 : 10
+		Sensor door2 : 12
+
+	states
+		closed {
+			led <= LOW
+			lcd shows "D1 ", door1, " D2 ", door2
+			lcd line 2 shows "LED ", led, " closed"
+			door1 is HIGH and door2 is HIGH => doubleDoor
+			door1 is HIGH and door2 is LOW or door1 is LOW and door2 is HIGH => open
+		}
+		open {
+			led <= HIGH
+			lcd shows "D1 ", door1, " D2 ", door2
+			lcd line 2 shows "LED ", led, " open"
+			door1 is HIGH and door2 is HIGH => doubleDoor
+			door1 is LOW and door2 is LOW => closed
+		}
+
+	errors
+		doubleDoor code 3
+}
