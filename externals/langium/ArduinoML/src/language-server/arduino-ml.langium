@@ -16,13 +16,15 @@ interface Brick {
 	name: string
 }
 
-interface Sensor extends Brick {
-	inputPin: number
+// A brick plugged on one digital pin. Langium does not inherit the supertypes
+// transitively when it checks the types, so the subclasses also list Brick.
+interface DigitalBrick extends Brick {
+	pin: number
 }
 
-interface Actuator extends Brick {
-	outputPin: number
-}
+interface Sensor extends DigitalBrick, Brick {}
+
+interface Actuator extends DigitalBrick, Brick {}
 
 // Shows the status of the system: an LCD screen (16x2) plugged on a bus of
 // the shield. It shows the name of the current state, with "E " in front of
@@ -35,9 +37,7 @@ interface StateActuator extends Brick {
 // The red LED that signals errors (exception throwing extension): in an error
 // state it blinks the error code, pauses, and starts again. It is not an
 // Actuator, so no action can drive it: only the error states use it.
-interface ErrorLed extends Brick {
-	outputPin: number
-}
+interface ErrorLed extends DigitalBrick, Brick {}
 
 // actuator: the StateActuator that shows this state (optional).
 interface State {
@@ -57,9 +57,13 @@ interface ErrorState extends State {
 	code: number
 }
 
-interface Action {
+// What a state does while the sketch is in it.
+interface Action {}
+
+// Sets an actuator to HIGH or LOW.
+interface WriteAction extends Action {
 	actuator: @Actuator
-	value: Signal
+	value: 'HIGH' | 'LOW'
 }
 
 interface Transition {
@@ -86,11 +90,7 @@ interface NotCondition {
 
 interface SensorCondition {
 	sensor: @Sensor
-	value: Signal
-}
-
-interface Signal {
-	value: string
+	value: 'HIGH' | 'LOW'
 }
 
 // Concrete syntax.
@@ -109,21 +109,21 @@ entry App returns App:
 	'}';
 
 Actuator returns Actuator:
-	'Actuator' name=ID ':' outputPin=INT;
+	'Actuator' name=ID ':' pin=INT;
 
 ErrorLed returns ErrorLed:
-	'ErrorLed' name=ID ':' outputPin=INT;
+	'ErrorLed' name=ID ':' pin=INT;
 
 StateActuator returns StateActuator:
 	'StateActuator' name=ID ':' 'bus' bus=INT;
 
 Sensor returns Sensor:
-	'Sensor' name=ID ':' inputPin=INT;
+	'Sensor' name=ID ':' pin=INT;
 
 NormalState returns NormalState:
 	name=ID ('via' actuator=[StateActuator:ID])? '{'
-		actions+=Action
-		(actions+=Action)*
+		actions+=WriteAction
+		(actions+=WriteAction)*
 		transitions+=Transition
 		(transitions+=Transition)*
 	'}';
@@ -131,8 +131,8 @@ NormalState returns NormalState:
 ErrorState returns ErrorState:
 	name=ID 'code' code=INT ('via' actuator=[StateActuator:ID])?;
 
-Action returns Action:
-	actuator=[Actuator:ID] '<=' value=Signal;
+WriteAction returns WriteAction:
+	actuator=[Actuator:ID] '<=' value=('HIGH' | 'LOW');
 
 Transition returns Transition:
 	condition=Condition '=>' next=[State:ID];
@@ -155,13 +155,7 @@ Atom returns Condition:
 	'(' Condition ')' | SensorCondition;
 
 SensorCondition returns SensorCondition:
-	sensor=[Sensor:ID] 'is' value=Signal;
-
-Signal returns Signal:
-	value=(HIGH | LOW);
-
-terminal HIGH : 'HIGH';
-terminal LOW : 'LOW';
+	sensor=[Sensor:ID] 'is' value=('HIGH' | 'LOW');
 
 hidden terminal WS: /\s+/;
 terminal ID: /[_a-zA-Z][\w_]*/;

@@ -1,5 +1,5 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensorCondition, isStateActuator, isSensor, NormalState } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isSensorCondition, isStateActuator, NormalState } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 const LCD_COLUMNS = 16;
@@ -30,7 +30,7 @@ function sensorsOf(condition: Condition): string[] | undefined {
 /** Value of a condition for one row of the truth table (true = HIGH). */
 function evaluate(condition: Condition, inputs: Inputs): boolean {
     if (isSensorCondition(condition)) {
-        return inputs.get(condition.sensor.ref!.name) === (condition.value.value === 'HIGH');
+        return inputs.get(condition.sensor.ref!.name) === (condition.value === 'HIGH');
     }
     if (isNotCondition(condition)) {
         return !evaluate(condition.operand, inputs);
@@ -108,11 +108,8 @@ export class ArduinoMlValidator {
                 owners.set(pin, stateActuator);
             }
         }
-        for (const brick of app.bricks.filter(b => !isStateActuator(b))) {
-            const pin = isSensor(brick) ? brick.inputPin : isActuator(brick) || isErrorLed(brick) ? brick.outputPin : undefined;
-            if (pin === undefined) {
-                continue;
-            }
+        for (const brick of app.bricks.filter(isDigitalBrick)) {
+            const pin = brick.pin;
             const owner = owners.get(pin);
             if (!owner) {
                 owners.set(pin, brick);
@@ -121,11 +118,7 @@ export class ArduinoMlValidator {
             const message = isStateActuator(owner)
                 ? `Pin ${pin} is reserved by the state actuator '${owner.name}' (BUS ${owner.bus}).`
                 : `Pin ${pin} is already used by '${owner.name}'.`;
-            if (isSensor(brick)) {
-                accept('error', message, { node: brick, property: 'inputPin' });
-            } else if (isActuator(brick) || isErrorLed(brick)) {
-                accept('error', message, { node: brick, property: 'outputPin' });
-            }
+            accept('error', message, { node: brick, property: 'pin' });
         }
     }
 

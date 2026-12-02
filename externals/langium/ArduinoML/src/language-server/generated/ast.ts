@@ -16,9 +16,7 @@ export function isCondition(item: unknown): item is Condition {
 
 export interface Action extends AstNode {
     readonly $container: NormalState;
-    readonly $type: 'Action';
-    actuator: Reference<Actuator>
-    value: Signal
+    readonly $type: 'Action' | 'WriteAction';
 }
 
 export const Action = 'Action';
@@ -57,7 +55,7 @@ export function isApp(item: unknown): item is App {
 
 export interface Brick extends AstNode {
     readonly $container: App;
-    readonly $type: 'Actuator' | 'Brick' | 'ErrorLed' | 'Sensor' | 'StateActuator';
+    readonly $type: 'Actuator' | 'Brick' | 'DigitalBrick' | 'ErrorLed' | 'Sensor' | 'StateActuator';
     name: string
 }
 
@@ -96,25 +94,13 @@ export interface SensorCondition extends AstNode {
     readonly $container: AndCondition | NotCondition | OrCondition | Transition;
     readonly $type: 'SensorCondition';
     sensor: Reference<Sensor>
-    value: Signal
+    value: 'HIGH' | 'LOW'
 }
 
 export const SensorCondition = 'SensorCondition';
 
 export function isSensorCondition(item: unknown): item is SensorCondition {
     return reflection.isInstance(item, SensorCondition);
-}
-
-export interface Signal extends AstNode {
-    readonly $container: Action | SensorCondition;
-    readonly $type: 'Signal';
-    value: string
-}
-
-export const Signal = 'Signal';
-
-export function isSignal(item: unknown): item is Signal {
-    return reflection.isInstance(item, Signal);
 }
 
 export interface State extends AstNode {
@@ -143,10 +129,22 @@ export function isTransition(item: unknown): item is Transition {
     return reflection.isInstance(item, Transition);
 }
 
-export interface Actuator extends Brick {
+export interface WriteAction extends Action {
+    readonly $container: NormalState;
+    readonly $type: 'WriteAction';
+    actuator: Reference<Actuator>
+    value: 'HIGH' | 'LOW'
+}
+
+export const WriteAction = 'WriteAction';
+
+export function isWriteAction(item: unknown): item is WriteAction {
+    return reflection.isInstance(item, WriteAction);
+}
+
+export interface Actuator extends Brick, DigitalBrick {
     readonly $container: App;
     readonly $type: 'Actuator';
-    outputPin: number
 }
 
 export const Actuator = 'Actuator';
@@ -155,10 +153,21 @@ export function isActuator(item: unknown): item is Actuator {
     return reflection.isInstance(item, Actuator);
 }
 
-export interface ErrorLed extends Brick {
+export interface DigitalBrick extends Brick {
+    readonly $container: App;
+    readonly $type: 'Actuator' | 'DigitalBrick' | 'ErrorLed' | 'Sensor';
+    pin: number
+}
+
+export const DigitalBrick = 'DigitalBrick';
+
+export function isDigitalBrick(item: unknown): item is DigitalBrick {
+    return reflection.isInstance(item, DigitalBrick);
+}
+
+export interface ErrorLed extends Brick, DigitalBrick {
     readonly $container: App;
     readonly $type: 'ErrorLed';
-    outputPin: number
 }
 
 export const ErrorLed = 'ErrorLed';
@@ -167,10 +176,9 @@ export function isErrorLed(item: unknown): item is ErrorLed {
     return reflection.isInstance(item, ErrorLed);
 }
 
-export interface Sensor extends Brick {
+export interface Sensor extends Brick, DigitalBrick {
     readonly $container: App;
     readonly $type: 'Sensor';
-    inputPin: number
 }
 
 export const Sensor = 'Sensor';
@@ -223,6 +231,7 @@ export interface ArduinoMlAstType {
     App: App
     Brick: Brick
     Condition: Condition
+    DigitalBrick: DigitalBrick
     ErrorLed: ErrorLed
     ErrorState: ErrorState
     NormalState: NormalState
@@ -230,16 +239,16 @@ export interface ArduinoMlAstType {
     OrCondition: OrCondition
     Sensor: Sensor
     SensorCondition: SensorCondition
-    Signal: Signal
     State: State
     StateActuator: StateActuator
     Transition: Transition
+    WriteAction: WriteAction
 }
 
 export class ArduinoMlAstReflection extends AbstractAstReflection {
 
     getAllTypes(): string[] {
-        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'Condition', 'ErrorLed', 'ErrorState', 'NormalState', 'NotCondition', 'OrCondition', 'Sensor', 'SensorCondition', 'Signal', 'State', 'StateActuator', 'Transition'];
+        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'Condition', 'DigitalBrick', 'ErrorLed', 'ErrorState', 'NormalState', 'NotCondition', 'OrCondition', 'Sensor', 'SensorCondition', 'State', 'StateActuator', 'Transition', 'WriteAction'];
     }
 
     protected override computeIsSubtype(subtype: string, supertype: string): boolean {
@@ -250,9 +259,15 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
             case SensorCondition: {
                 return this.isSubtype(Condition, supertype);
             }
+            case WriteAction: {
+                return this.isSubtype(Action, supertype);
+            }
             case Actuator:
             case ErrorLed:
-            case Sensor:
+            case Sensor: {
+                return this.isSubtype(DigitalBrick, supertype) || this.isSubtype(Brick, supertype);
+            }
+            case DigitalBrick:
             case StateActuator: {
                 return this.isSubtype(Brick, supertype);
             }
@@ -269,9 +284,6 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
     getReferenceType(refInfo: ReferenceInfo): string {
         const referenceId = `${refInfo.container.$type}:${refInfo.property}`;
         switch (referenceId) {
-            case 'Action:actuator': {
-                return Actuator;
-            }
             case 'App:initial': {
                 return NormalState;
             }
@@ -285,6 +297,9 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
             }
             case 'Transition:next': {
                 return State;
+            }
+            case 'WriteAction:actuator': {
+                return Actuator;
             }
             default: {
                 throw new Error(`${referenceId} is not a valid reference id.`);
