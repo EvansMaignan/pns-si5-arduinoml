@@ -34,7 +34,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 		w("long debounce = 200;\n");
 		w("\nenum STATE {");
 		String sep ="";
-		for(State state: app.getStates()){
+		List<State> states = new ArrayList<State>(app.getStates());
+		states.addAll(app.getErrorStates());
+		for(State state: states){
 			w(sep);
 			state.accept(this);
 			sep=", ";
@@ -58,7 +60,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 
 		w("\nvoid loop() {\n" +
 			"\tswitch(currentState){\n");
-		for(State state: app.getStates()){
+		for(State state: states){
 			state.accept(this);
 		}
 		w("\t}\n" +
@@ -91,7 +93,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(State state) {
+	public void visit(NormalState state) {
 		if(context.get("pass") == PASS.ONE){
 			w(state.getName());
 			return;
@@ -201,8 +203,21 @@ public class ToWiring extends Visitor<StringBuffer> {
 		return precedence(child) < min ? "(" + condition(child) + ")" : condition(child);
 	}
 
+	// No transition is generated: the sketch stays in this state forever.
 	@Override
-	public void visit(Action action) {
+	public void visit(ErrorState state) {
+		if(context.get("pass") == PASS.ONE){
+			w(state.getName());
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w("\t\tcase " + state.getName() + ":\n");
+			w("\t\tbreak;\n");
+		}
+	}
+
+	@Override
+	public void visit(WriteAction action) {
 		if(context.get("pass") == PASS.ONE) {
 			return;
 		}

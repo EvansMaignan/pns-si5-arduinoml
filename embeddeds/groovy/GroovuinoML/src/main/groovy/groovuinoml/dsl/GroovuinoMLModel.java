@@ -14,14 +14,14 @@ import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
 public class GroovuinoMLModel {
 	private List<Brick> bricks;
-	private List<State> states;
-	private State initialState;
+	private List<NormalState> states;
+	private NormalState initialState;
 	
 	private Binding binding;
 	
 	public GroovuinoMLModel(Binding binding) {
 		this.bricks = new ArrayList<Brick>();
-		this.states = new ArrayList<State>();
+		this.states = new ArrayList<NormalState>();
 		this.binding = binding;
 	}
 	
@@ -43,14 +43,14 @@ public class GroovuinoMLModel {
 	}
 	
 	public void createState(String name, List<Action> actions) {
-		State state = new State();
+		NormalState state = new NormalState();
 		state.setName(name);
 		state.setActions(actions);
 		this.states.add(state);
 		this.binding.setVariable(name, state);
 	}
 	
-	public Transition createTransition(State from, State to) {
+	public Transition createTransition(NormalState from, State to) {
 		Transition transition = new Transition();
 		transition.setNext(to);
 		from.addTransition(transition);
@@ -74,7 +74,7 @@ public class GroovuinoMLModel {
 		return result;
 	}
 	
-	public void setInitialState(State state) {
+	public void setInitialState(NormalState state) {
 		this.initialState = state;
 	}
 	
