@@ -12,6 +12,8 @@ classDiagram
     }
     class Actuator {
     }
+    class AndCondition {
+    }
     class App {
         +String name
     }
@@ -21,10 +23,14 @@ classDiagram
         +int pin
     }
     class Condition {
-        +SIGNAL value
+        <<abstract>>
     }
     class NamedElement {
         <<interface>>
+    }
+    class NotCondition {
+    }
+    class OrCondition {
     }
     class SIGNAL {
         <<enumeration>>
@@ -33,27 +39,35 @@ classDiagram
     }
     class Sensor {
     }
-    class SignalTransition {
+    class SensorCondition {
+        +SIGNAL value
     }
     class State {
         +String name
     }
     class Transition {
-        <<abstract>>
     }
     Brick <|-- Actuator
+    Condition <|-- AndCondition
+    Condition <|-- NotCondition
+    Condition <|-- OrCondition
     Brick <|-- Sensor
-    Transition <|-- SignalTransition
+    Condition <|-- SensorCondition
     NamedElement <|.. App
     NamedElement <|.. Brick
     NamedElement <|.. State
     Action --> "1" Actuator : actuator
+    AndCondition --> "1" Condition : left
+    AndCondition --> "1" Condition : right
     App *--> "0..*" Brick : bricks
     App *--> "0..*" State : states
     App --> "1" State : initial
-    Condition --> "1" Sensor : sensor
-    SignalTransition *--> "0..*" Condition : conditions
+    NotCondition --> "1" Condition : operand
+    OrCondition --> "1" Condition : left
+    OrCondition --> "1" Condition : right
+    SensorCondition --> "1" Sensor : sensor
     State *--> "0..*" Action : actions
     State *--> "0..*" Transition : transitions
+    Transition --> "1" Condition : condition
     Transition --> "1" State : next
 ```
