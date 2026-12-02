@@ -102,19 +102,18 @@ public class ToWiring extends Visitor<StringBuffer> {
 				action.accept(this);
 			}
 
-			if (!state.getTransitions().isEmpty()) {
-				// Refresh the bounce guard of every sensor read in this state, once, before the tests.
-				for (Sensor sensor : sensorsOf(state.getTransitions())) {
-					w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
-							sensor.getName(), sensor.getName()));
-				}
-				// The first transition is an "if", the next ones "else if": one transition fires per loop.
-				context.put("firstTransition", true);
-				for (Transition transition : state.getTransitions()) {
-					transition.accept(this);
-				}
-				w("\t\tbreak;\n");
+			// Refresh the bounce guard of every sensor read in this state, once, before the tests.
+			for (Sensor sensor : sensorsOf(state.getTransitions())) {
+				w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
+						sensor.getName(), sensor.getName()));
 			}
+			// The first transition is an "if", the next ones "else if": one transition fires per loop.
+			context.put("firstTransition", true);
+			for (Transition transition : state.getTransitions()) {
+				transition.accept(this);
+			}
+			// Always written: without it, a state with no transition would fall through to the next case.
+			w("\t\tbreak;\n");
 			return;
 		}
 
@@ -160,20 +159,6 @@ public class ToWiring extends Visitor<StringBuffer> {
 			}
 		}
 		return new ArrayList<Sensor>(sensors);
-	}
-
-	@Override
-	public void visit(TimeTransition transition) {
-		if(context.get("pass") == PASS.ONE) {
-			return;
-		}
-		if(context.get("pass") == PASS.TWO) {
-			int delayInMS = transition.getDelay();
-			w(String.format("\t\t\tdelay(%d);\n", delayInMS));
-			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
-			w("\t\t\t}\n");
-			return;
-		}
 	}
 
 	@Override

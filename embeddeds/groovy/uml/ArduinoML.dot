@@ -11,13 +11,10 @@ digraph ArduinoML {
     Sensor [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>Sensor</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     SignalTransition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>SignalTransition</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     State [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>State</B></TD></TR><TR><TD ALIGN="LEFT">name : String<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
-    TimeTransition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>TimeTransition</B></TD></TR><TR><TD ALIGN="LEFT">delayInMS : int<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
-    TimeUnit [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;enumeration&raquo;<BR/><B>TimeUnit</B></TD></TR><TR><TD ALIGN="LEFT">ms<BR ALIGN="LEFT"/>s<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Transition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Transition</I></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     Actuator -> Brick [arrowhead=empty];
     Sensor -> Brick [arrowhead=empty];
     SignalTransition -> Transition [arrowhead=empty];
-    TimeTransition -> Transition [arrowhead=empty];
     App -> NamedElement [arrowhead=empty, style=dashed];
     Brick -> NamedElement [arrowhead=empty, style=dashed];
     State -> NamedElement [arrowhead=empty, style=dashed];
