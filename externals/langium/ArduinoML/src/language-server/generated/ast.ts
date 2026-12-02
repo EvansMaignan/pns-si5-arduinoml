@@ -14,6 +14,8 @@ export function isCondition(item: unknown): item is Condition {
     return reflection.isInstance(item, Condition);
 }
 
+export type SIGNAL = 'HIGH' | 'LOW';
+
 export interface Action extends AstNode {
     readonly $container: NormalState;
     readonly $type: 'Action' | 'Print' | 'WriteAction';

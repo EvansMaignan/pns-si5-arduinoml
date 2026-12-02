@@ -22,7 +22,22 @@ To generate the diagram of another grammar: `node out/uml/generate-uml.js <gramm
 
 ## Reading the diagram
 
-- Filled diamond: containment (the child is written inside its parent, e.g. `App` contains its `State`s).
+- Filled diamond: containment (the child is written inside its parent, e.g. `App` contains its `NormalState`s, a `Transition` its `Condition`).
 - Plain arrow: cross-reference resolved by name (e.g. `Transition.next` points to an existing `State`).
-- Hollow triangle: generalization (`Sensor` and `Actuator` extend `Brick`, `NormalActuator` and `StateActuator` extend `Actuator`).
-- Multiplicities are read from the grammar: `x+=X (x+=X)*` gives `1..*`, `(x+=X)*` gives `0..*`, `(...)?` gives `0..1`, and `(x+=A | x+=B)+` gives `1..*`. For a declared property, the assignments of the rules returning that type are read, not the declaration.
+- Hollow triangle: generalization (`Sensor`, `Actuator` and `ErrorLed` extend `DigitalBrick`, which extends `Brick`).
+- A union of keywords declared as a type (`type SIGNAL = 'HIGH' | 'LOW'`) is an enumeration, and the attributes that list the same keywords are typed by it.
+
+## Same diagram as the JVM kernel
+
+The Groovy DSL builds the classes of the JVM kernel, which have their own diagram (`embeddeds/groovy/uml`). Both generators follow the same conventions, so the two Mermaid diagrams are identical, line for line:
+
+- primitive types are named as in Java (`String`, `int`);
+- every list is `0..*`: a Java collection has no lower bound. "At least one" is checked by the grammar (`+`) and by the Groovy validation;
+- an optional attribute with a default value (`Print.line`, 1 when not written) is shown like a required one;
+- classes, generalizations and relations are sorted by name.
+
+Check, from the root of the repository:
+
+```bash
+diff <(sed -n '/```mermaid/,/```$/p' externals/langium/uml/ArduinoMl.md) <(sed -n '/```mermaid/,/```$/p' embeddeds/groovy/uml/ArduinoML.md)
+```

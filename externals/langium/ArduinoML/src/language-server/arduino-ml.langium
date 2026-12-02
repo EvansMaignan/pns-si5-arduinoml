@@ -109,6 +109,11 @@ interface SensorCondition {
 	value: 'HIGH' | 'LOW'
 }
 
+// Value of a digital pin. Langium 1.0 does not let a property declared with
+// this type be assigned by a parser rule, so the properties above repeat the
+// literals; the UML generator shows them as this enumeration.
+type SIGNAL = 'HIGH' | 'LOW';
+
 // Concrete syntax.
 
 entry App returns App:

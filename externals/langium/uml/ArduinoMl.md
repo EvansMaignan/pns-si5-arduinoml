@@ -15,11 +15,11 @@ classDiagram
     class AndCondition {
     }
     class App {
-        +string name
+        +String name
     }
     class Brick {
         <<abstract>>
-        +string name
+        +String name
     }
     class BrickValue {
     }
@@ -28,12 +28,12 @@ classDiagram
     }
     class DigitalBrick {
         <<abstract>>
-        +number pin
+        +int pin
     }
     class ErrorLed {
     }
     class ErrorState {
-        +number code
+        +int code
     }
     class MessagePart {
         <<abstract>>
@@ -45,38 +45,43 @@ classDiagram
     class OrCondition {
     }
     class Print {
-        +number line [0..1]
+        +int line
+    }
+    class SIGNAL {
+        <<enumeration>>
+        HIGH
+        LOW
     }
     class Screen {
-        +number bus
+        +int bus
     }
     class Sensor {
     }
     class SensorCondition {
-        +"HIGH" | "LOW" value
+        +SIGNAL value
     }
     class State {
         <<abstract>>
-        +string name
+        +String name
     }
     class Text {
-        +string value
+        +String value
     }
     class Transition {
     }
     class WriteAction {
-        +"HIGH" | "LOW" value
+        +SIGNAL value
     }
-    Condition <|-- OrCondition
-    Condition <|-- AndCondition
-    Condition <|-- NotCondition
-    Condition <|-- SensorCondition
     Action <|-- Print
     Action <|-- WriteAction
-    DigitalBrick <|-- Actuator
     Brick <|-- DigitalBrick
-    DigitalBrick <|-- ErrorLed
     Brick <|-- Screen
+    Condition <|-- AndCondition
+    Condition <|-- NotCondition
+    Condition <|-- OrCondition
+    Condition <|-- SensorCondition
+    DigitalBrick <|-- Actuator
+    DigitalBrick <|-- ErrorLed
     DigitalBrick <|-- Sensor
     MessagePart <|-- BrickValue
     MessagePart <|-- Text
@@ -84,20 +89,20 @@ classDiagram
     State <|-- NormalState
     AndCondition *--> "1" Condition : left
     AndCondition *--> "1" Condition : right
-    App --> "1" NormalState : initial
-    App *--> "1..*" Brick : bricks
-    App *--> "1..*" NormalState : states
+    App *--> "0..*" Brick : bricks
     App *--> "0..*" ErrorState : errorStates
+    App --> "1" NormalState : initial
+    App *--> "0..*" NormalState : states
+    BrickValue --> "1" DigitalBrick : brick
+    NormalState *--> "0..*" Action : actions
+    NormalState *--> "0..*" Transition : transitions
     NotCondition *--> "1" Condition : operand
     OrCondition *--> "1" Condition : left
     OrCondition *--> "1" Condition : right
+    Print *--> "0..*" MessagePart : parts
+    Print --> "1" Screen : screen
     SensorCondition --> "1" Sensor : sensor
     Transition *--> "1" Condition : condition
     Transition --> "1" State : next
-    Print --> "1" Screen : screen
-    Print *--> "1..*" MessagePart : parts
     WriteAction --> "1" Actuator : actuator
-    BrickValue --> "1" DigitalBrick : brick
-    NormalState *--> "1..*" Action : actions
-    NormalState *--> "1..*" Transition : transitions
 ```

@@ -17,7 +17,7 @@ import { URI } from 'vscode-uri';
 
 type Attribute = { name: string; type: string; optional: boolean };
 type Relation = { source: string; target: string; name: string; multiplicity: string; containment: boolean };
-type ClassModel = { name: string; abstract: boolean; attributes: Attribute[] };
+type ClassModel = { name: string; abstract: boolean; attributes: Attribute[]; literals?: string[] };
 type UmlModel = { classes: ClassModel[]; generalizations: [sub: string, sup: string][]; relations: Relation[] };
 
 async function parseGrammar(grammarPath: string): Promise<Grammar> {
@@ -53,15 +53,26 @@ function isOptionalOccurrence(node: AstNode): boolean {
     return false;
 }
 
-/** Langium marks every array as required, so the lower bound is read from the grammar assignments. */
+/**
+ * A list is always 0..*: the diagram of the JVM kernel cannot read a lower bound from a Java collection, and both
+ * diagrams follow the same convention. "At least one" is a rule of the grammar (`+`) or of the validator.
+ */
 function multiplicity(property: Property, type: PropertyType, assignments: AstNode[]): string {
+    if (type.array) {
+        return '0..*';
+    }
     // A declared property points to its declaration: read the grammar assignments instead.
     const nodes = assignments.length > 0 ? assignments : [...property.astNodes];
     const required = nodes.some(node => !isOptionalOccurrence(node));
-    if (type.array) {
-        return required ? '1..*' : '0..*';
-    }
     return required && !property.optional ? '1' : '0..1';
+}
+
+// Primitive types are named as in Java, like in the diagram of the JVM kernel.
+const JAVA_TYPES: Record<string, string> = { string: 'String', number: 'int', boolean: 'boolean' };
+
+/** Key of a union of keywords, whatever the order of its literals: 'HIGH' | 'LOW'. */
+function literalKey(literals: string[]): string {
+    return [...literals].sort().join(' | ');
 }
 
 function buildModel(grammar: Grammar): UmlModel {
@@ -79,8 +90,18 @@ function buildModel(grammar: Grammar): UmlModel {
     const typeNames = new Set([...astTypes.interfaces, ...astTypes.unions].map(t => t.name));
     const model: UmlModel = { classes: [], generalizations: [], relations: [] };
 
-    // Union types (e.g. Signal = A | B) become abstract classes specialized by their alternatives.
+    // A union of keywords (e.g. SIGNAL = 'HIGH' | 'LOW') is an enumeration. The attributes that list the same
+    // keywords are typed by it.
+    const enumerations = new Map<string, string>();
     for (const union of astTypes.unions) {
+        const literals = union.alternatives.flatMap(alt => alt.types);
+        if (literals.every(t => t.startsWith("'"))) {
+            enumerations.set(literalKey(literals), union.name);
+            model.classes.push({ name: union.name, abstract: false, attributes: [], literals: literals.map(t => t.replace(/'/g, '')) });
+        }
+    }
+    // The other union types (e.g. Condition = A | B) become abstract classes specialized by their alternatives.
+    for (const union of astTypes.unions.filter(u => !enumerations.has(literalKey(u.alternatives.flatMap(alt => alt.types))))) {
         model.classes.push({ name: union.name, abstract: true, attributes: [] });
         for (const sub of union.alternatives.flatMap(alt => alt.types).filter(t => typeNames.has(t))) {
             model.generalizations.push([sub, union.name]);
@@ -99,7 +120,7 @@ function buildModel(grammar: Grammar): UmlModel {
             for (const alt of property.typeAlternatives) {
                 const modelTypes = alt.types.filter(t => typeNames.has(t));
                 if (modelTypes.length === 0) {
-                    const literal = alt.types.join(' | ');
+                    const literal = alt.types.map(t => JAVA_TYPES[t] ?? t).join(' | ');
                     cls.attributes.push({ name: property.name, type: alt.array ? `${literal}[]` : literal, optional: property.optional });
                     continue;
                 }
@@ -130,9 +151,14 @@ function buildModel(grammar: Grammar): UmlModel {
             const known = merged.get(attr.name);
             merged.set(attr.name, known ? { ...known, type: `${known.type} | ${attr.type}` } : attr);
         }
-        cls.attributes = [...merged.values()];
+        cls.attributes = [...merged.values()].map(attr => ({ ...attr, type: enumerations.get(literalKey(attr.type.split(' | '))) ?? attr.type }));
     }
-    model.classes.sort((a, b) => a.name.localeCompare(b.name));
+    // Sorted by code point, as String.compareTo in Java, so that the diagram of the JVM kernel, sorted the same
+    // way, can be compared line by line.
+    const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0;
+    model.classes.sort((a, b) => compare(a.name, b.name));
+    model.generalizations.sort(([s1, p1], [s2, p2]) => compare(p1, p2) || compare(s1, s2));
+    model.relations.sort((a, b) => compare(a.source, b.source) || compare(a.name, b.name) || compare(a.target, b.target));
     return model;
 }
 
@@ -143,8 +169,12 @@ function toMermaid(model: UmlModel, grammarName: string): string {
         if (cls.abstract) {
             lines.push('        <<abstract>>');
         }
+        if (cls.literals) {
+            lines.push('        <<enumeration>>', ...cls.literals.map(l => `        ${l}`));
+        }
+        // An optional attribute (e.g. Print.line) has a default value: it is shown like a required one, as in Java.
         for (const attr of cls.attributes) {
-            lines.push(`        +${attr.type.replace(/'/g, '"')} ${attr.name}${attr.optional ? ' [0..1]' : ''}`);
+            lines.push(`        +${attr.type.replace(/'/g, '"')} ${attr.name}`);
         }
         lines.push('    }');
     }
@@ -181,8 +211,10 @@ function toDot(model: UmlModel, grammarName: string): string {
     ];
     for (const cls of model.classes) {
         const title = cls.abstract ? `<I>${cls.name}</I>` : `<B>${cls.name}</B>`;
-        const stereotype = cls.abstract ? '&laquo;abstract&raquo;<BR/>' : '';
-        const attrs = cls.attributes.map(a => `${escapeHtml(a.name)} : ${escapeHtml(a.type)}${a.optional ? ' [0..1]' : ''}<BR ALIGN="LEFT"/>`).join('');
+        const stereotype = cls.abstract ? '&laquo;abstract&raquo;<BR/>' : cls.literals ? '&laquo;enumeration&raquo;<BR/>' : '';
+        const attrs = cls.literals
+            ? cls.literals.map(l => `${l}<BR ALIGN="LEFT"/>`).join('')
+            : cls.attributes.map(a => `${escapeHtml(a.name)} : ${escapeHtml(a.type)}<BR ALIGN="LEFT"/>`).join('');
         lines.push(`    ${cls.name} [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4">`
             + `<TR><TD BGCOLOR="#FFF8DC">${stereotype}${title}</TD></TR>`
             + `<TR><TD ALIGN="LEFT">${attrs || ' '}</TD></TR></TABLE>>];`);
