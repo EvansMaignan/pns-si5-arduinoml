@@ -49,6 +49,9 @@ public class ToWiring extends Visitor<StringBuffer> {
 		for(Brick brick: app.getBricks()){
 			brick.accept(this);
 		}
+		if (!app.getErrorStates().isEmpty()) {
+			stopActuators(app);
+		}
 
 		//second pass, setup and loop
 		context.put("pass",PASS.TWO);
@@ -78,6 +81,41 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 	}
 
+
+	// Exception throwing: the error LED blinks the code (3 blinks for error 3),
+	// then stays off for a pause. blinkError blocks for one whole sequence:
+	// an error state is a sink with nothing else to do, and loop() calls it
+	// again, so the sequence repeats forever.
+	@Override
+	public void visit(ErrorLed errorLed) {
+		if(context.get("pass") == PASS.ONE) {
+			w("\nvoid blinkError(int code) {\n" +
+				"\tfor (int i = 0; i < code; i++) {\n" +
+				String.format("\t\tdigitalWrite(%d, HIGH);\n", errorLed.getPin()) +
+				"\t\tdelay(200);\n" +
+				String.format("\t\tdigitalWrite(%d, LOW);\n", errorLed.getPin()) +
+				"\t\tdelay(200);\n" +
+				"\t}\n" +
+				"\tdelay(1000);\n" +
+				"}\n");
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("  pinMode(%d, OUTPUT); // %s [ErrorLed]\n", errorLed.getPin(), errorLed.getName()));
+		}
+	}
+
+	// A blocked system should not keep a buzzer ringing: every actuator is
+	// switched off in an error state.
+	private void stopActuators(App app) {
+		w("\nvoid stopActuators() {\n");
+		for (Brick brick : app.getBricks()) {
+			if (brick instanceof Actuator) {
+				w(String.format("\tdigitalWrite(%d, LOW); // %s off\n", ((Actuator) brick).getPin(), brick.getName()));
+			}
+		}
+		w("}\n");
+	}
 
 	@Override
 	public void visit(Sensor sensor) {
@@ -212,6 +250,8 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 		if(context.get("pass") == PASS.TWO) {
 			w("\t\tcase " + state.getName() + ":\n");
+			w("\t\t\tstopActuators();\n");
+			w(String.format("\t\t\tblinkError(%d);\n", state.getCode()));
 			w("\t\tbreak;\n");
 		}
 	}

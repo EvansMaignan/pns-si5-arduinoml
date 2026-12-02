@@ -9,12 +9,14 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
+import io.github.mosser.arduinoml.kernel.structural.ErrorLed;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
 public class GroovuinoMLModel {
 	private List<Brick> bricks;
 	private List<NormalState> states;
+	private List<ErrorState> errorStates;
 	private NormalState initialState;
 	
 	private Binding binding;
@@ -22,6 +24,7 @@ public class GroovuinoMLModel {
 	public GroovuinoMLModel(Binding binding) {
 		this.bricks = new ArrayList<Brick>();
 		this.states = new ArrayList<NormalState>();
+		this.errorStates = new ArrayList<ErrorState>();
 		this.binding = binding;
 	}
 	
@@ -42,6 +45,22 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, actuator);
 	}
 	
+	public void createErrorLed(String name, Integer pinNumber) {
+		ErrorLed errorLed = new ErrorLed();
+		errorLed.setName(name);
+		errorLed.setPin(pinNumber);
+		this.bricks.add(errorLed);
+		this.binding.setVariable(name, errorLed);
+	}
+
+	public void createErrorState(String name, Integer code) {
+		ErrorState state = new ErrorState();
+		state.setName(name);
+		state.setCode(code);
+		this.errorStates.add(state);
+		this.binding.setVariable(name, state);
+	}
+
 	public void createState(String name, List<Action> actions) {
 		NormalState state = new NormalState();
 		state.setName(name);
@@ -84,6 +103,7 @@ public class GroovuinoMLModel {
 		app.setName(appName);
 		app.setBricks(this.bricks);
 		app.setStates(this.states);
+		app.setErrorStates(this.errorStates);
 		app.setInitial(this.initialState);
 		Visitor codeGenerator = new ToWiring();
 		app.accept(codeGenerator);

@@ -21,6 +21,16 @@ abstract class GroovuinoMLBasescript extends Script {
 		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createActuator(name, n) }]
 	}
 	
+	// errorLed "name" pin n
+	def errorLed(String name) {
+		[pin: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createErrorLed(name, n) }]
+	}
+
+	// error "name" code n: a sink state, the error LED blinks the code forever
+	def error(String name) {
+		[code: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createErrorState(name, n) }]
+	}
+
 	// state "name" means actuator becomes signal [and actuator becomes signal]*n
 	def state(String name) {
 		List<Action> actions = new ArrayList<Action>()
