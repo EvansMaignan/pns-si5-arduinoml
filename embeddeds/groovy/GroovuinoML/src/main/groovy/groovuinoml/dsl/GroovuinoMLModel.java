@@ -9,6 +9,7 @@ import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
 import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
+import io.github.mosser.arduinoml.kernel.structural.DigitalBrick;
 import io.github.mosser.arduinoml.kernel.structural.ErrorLed;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
 import io.github.mosser.arduinoml.kernel.structural.Screen;
@@ -107,7 +108,156 @@ public class GroovuinoMLModel {
 	}
 	
 	@SuppressWarnings("rawtypes")
+	// Pins taken by each bus of the shield (the whole bus, from its datasheet).
+	private static final Map<Integer, List<Integer>> BUS_PINS = Collections.singletonMap(1, Arrays.asList(2, 3, 4, 5, 6, 7, 8, 9));
+
+	// Beyond this, the blinks of an error code are hard to count by eye.
+	private static final int MAX_BLINKS = 9;
+
+	/**
+	 * Checks that the model can run on the board, with the same rules as the
+	 * external DSL (except the truth table of the conditions). Every problem is
+	 * collected before reporting: the warnings are printed, the errors thrown.
+	 */
+	public void validate() {
+		List<String> errors = new ArrayList<String>();
+		List<String> warnings = new ArrayList<String>();
+
+		if (states.isEmpty()) {
+			errors.add("The model has no state.");
+		}
+		if (initialState == null) {
+			errors.add("The initial state is not set (initial <state>).");
+		}
+
+		// Bricks: one screen at most, on a supported bus, then one brick per pin.
+		// The screen comes first, so the pins of its bus are reserved.
+		Map<Integer, Brick> owners = new HashMap<Integer, Brick>();
+		List<Screen> screens = new ArrayList<Screen>();
+		List<ErrorLed> errorLeds = new ArrayList<ErrorLed>();
+		for (Brick brick : bricks) {
+			if (brick instanceof Screen) {
+				Screen screen = (Screen) brick;
+				screens.add(screen);
+				if (screens.size() > 1) {
+					errors.add("Screen '" + screen.getName() + "': only one screen can be declared.");
+				}
+				if (!BUS_PINS.containsKey(screen.getBus())) {
+					errors.add("Screen '" + screen.getName() + "': only BUS 1 is supported.");
+				} else {
+					for (int pin : BUS_PINS.get(screen.getBus())) {
+						owners.put(pin, screen);
+					}
+				}
+			} else if (brick instanceof ErrorLed) {
+				errorLeds.add((ErrorLed) brick);
+				if (errorLeds.size() > 1) {
+					errors.add("Error LED '" + brick.getName() + "': only one error LED can be declared.");
+				}
+			}
+		}
+		for (Brick brick : bricks) {
+			if (!(brick instanceof DigitalBrick)) {
+				continue;
+			}
+			int pin = ((DigitalBrick) brick).getPin();
+			Brick owner = owners.get(pin);
+			if (owner == null) {
+				owners.put(pin, brick);
+			} else if (owner instanceof Screen) {
+				errors.add("'" + brick.getName() + "': pin " + pin + " is reserved by the screen '" + owner.getName() + "' (BUS " + ((Screen) owner).getBus() + ").");
+			} else {
+				errors.add("'" + brick.getName() + "': pin " + pin + " is already used by '" + owner.getName() + "'.");
+			}
+		}
+
+		// States: each one does something and has a way out.
+		Set<State> targets = new HashSet<State>();
+		Set<Screen> written = new HashSet<Screen>();
+		for (NormalState state : states) {
+			String where = "State '" + state.getName() + "': ";
+			if (state.getActions().isEmpty()) {
+				errors.add(where + "it has no action.");
+			}
+			if (state.getTransitions().isEmpty()) {
+				errors.add(where + "it has no transition.");
+			}
+			for (Transition transition : state.getTransitions()) {
+				targets.add(transition.getNext());
+			}
+			// Each actuator gets one value and each line of the screen one
+			// message: a second one would overwrite the first on every tick.
+			Set<String> set = new HashSet<String>();
+			for (Action action : state.getActions()) {
+				if (action instanceof WriteAction) {
+					String actuator = ((WriteAction) action).getActuator().getName();
+					if (!set.add(actuator)) {
+						errors.add(where + "'" + actuator + "' is already set in this state.");
+					}
+				} else if (action instanceof Print) {
+					Print print = (Print) action;
+					written.add(print.getScreen());
+					String line = print.getScreen().getName() + " line " + print.getLine();
+					if (!set.add(line)) {
+						errors.add(where + "'" + line + "' is already written in this state.");
+					}
+					if (print.getLine() < 1 || print.getLine() > Screen.LINES) {
+						errors.add(where + "the screen has lines 1 to " + Screen.LINES + ", not " + print.getLine() + ".");
+					}
+					if (print.width() > Screen.COLUMNS) {
+						errors.add(where + "a message takes " + print.width() + " columns, the screen has " + Screen.COLUMNS
+								+ " (each brick value takes " + BrickValue.WIDTH + ").");
+					}
+					// The ErrorLed is only lit in an error state, where the screen is blank.
+					for (MessagePart part : print.getParts()) {
+						if (part instanceof BrickValue && ((BrickValue) part).getBrick() instanceof ErrorLed) {
+							errors.add(where + "'" + ((BrickValue) part).getBrick().getName() + "' is the error LED: only a sensor or an actuator can be shown.");
+						}
+					}
+				}
+			}
+		}
+		for (Screen screen : screens) {
+			if (!written.contains(screen)) {
+				warnings.add("Screen '" + screen.getName() + "' is written by no state: it stays blank.");
+			}
+		}
+
+		// Errors: a positive and unique code, an LED to blink it, a way in.
+		if (!errorStates.isEmpty() && errorLeds.isEmpty()) {
+			errors.add("Error states need an error LED to blink their code (errorLed \"name\" pin n).");
+		}
+		if (errorStates.isEmpty()) {
+			for (ErrorLed errorLed : errorLeds) {
+				warnings.add("Error LED '" + errorLed.getName() + "' is used by no error state.");
+			}
+		}
+		Set<Integer> codes = new HashSet<Integer>();
+		for (ErrorState state : errorStates) {
+			String where = "Error '" + state.getName() + "': ";
+			if (state.getCode() < 1) {
+				errors.add(where + "an error code must be at least 1.");
+			} else if (!codes.add(state.getCode())) {
+				errors.add(where + "code " + state.getCode() + " is already used by another error state.");
+			}
+			if (state.getCode() > MAX_BLINKS) {
+				warnings.add(where + "code " + state.getCode() + " means " + state.getCode() + " blinks in a row: hard to count, keep codes up to " + MAX_BLINKS + ".");
+			}
+			if (!targets.contains(state)) {
+				warnings.add(where + "it is never reached.");
+			}
+		}
+
+		for (String warning : warnings) {
+			System.err.println("warning: " + warning);
+		}
+		if (!errors.isEmpty()) {
+			throw new InvalidModelException(errors);
+		}
+	}
+
 	public Object generateCode(String appName) {
+		validate();
 		App app = new App();
 		app.setName(appName);
 		app.setBricks(this.bricks);
