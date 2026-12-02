@@ -38,21 +38,12 @@ classDiagram
     class State {
         +String name
     }
-    class TimeTransition {
-        +int delayInMS
-    }
-    class TimeUnit {
-        <<enumeration>>
-        ms
-        s
-    }
     class Transition {
         <<abstract>>
     }
     Brick <|-- Actuator
     Brick <|-- Sensor
     Transition <|-- SignalTransition
-    Transition <|-- TimeTransition
     NamedElement <|.. App
     NamedElement <|.. Brick
     NamedElement <|.. State

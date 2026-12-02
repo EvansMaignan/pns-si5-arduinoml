@@ -26,5 +26,5 @@ The SVG requires Graphviz (`brew install graphviz`). Without it, only the Markdo
 
 - Filled diamond: containment. Collection fields hold the children of an element (`App` contains its `Brick`s and `State`s, a `State` its `Action`s and `Transition`s).
 - Plain arrow: reference to an element defined elsewhere. Single fields that point to a model class (`App.initial`, `Transition.next`, `Action.actuator`, `Condition.sensor`).
-- Hollow triangle: generalization (`Actuator`/`Sensor` are `Brick`s, `SignalTransition`/`TimeTransition` are `Transition`s); dashed: interface realization (`NamedElement`).
-- Fields typed by an enumeration (`SIGNAL`) are shown as attributes. `TimeUnit` is only used by the DSL for durations, so it has no link.
+- Hollow triangle: generalization (`Actuator`/`Sensor` are `Brick`s, `SignalTransition` is a `Transition`); dashed: interface realization (`NamedElement`).
+- Fields typed by an enumeration (`SIGNAL`) are shown as attributes.
