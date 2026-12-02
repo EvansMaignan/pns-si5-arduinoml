@@ -4,12 +4,14 @@
 // - Hold A alone: the light is on, the screen shows "pressA".
 // - Hold B alone: the light is on, the screen shows "pressB".
 // - Release the button: the light is off, the screen shows "idle".
-// - Push A and B together: error, the light goes off and the screen shows
-//   "E bothPressed" forever.
+// - Push A and B together: error, the light goes off, the red LED (D13)
+//   blinks once, pauses, and starts again (error code 1), and the screen
+//   shows "E bothPressed" forever.
 app ExclusiveButtonsError initial state idle {
 	bricks
 		Actuator light : 11
 		StateActuator screen : bus 1
+		ErrorLed red : 13
 		Sensor btnA : 10
 		Sensor btnB : 12
 
@@ -17,18 +19,18 @@ app ExclusiveButtonsError initial state idle {
 		idle via screen {
 			light <= LOW
 			btnA is HIGH and btnB is HIGH => bothPressed
-			btnA is HIGH => pressA
-			btnB is HIGH => pressB
+			btnA is HIGH and btnB is LOW => pressA
+			btnA is LOW and btnB is HIGH => pressB
 		}
 		pressA via screen {
 			light <= HIGH
 			btnB is HIGH => bothPressed
-			btnA is LOW => idle
+			btnA is LOW and btnB is LOW => idle
 		}
 		pressB via screen {
 			light <= HIGH
 			btnA is HIGH => bothPressed
-			btnB is LOW => idle
+			btnA is LOW and btnB is LOW => idle
 		}
 
 	errors

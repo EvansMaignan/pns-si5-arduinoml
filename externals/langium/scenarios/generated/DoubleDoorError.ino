@@ -17,6 +17,17 @@ void stopActuators() {
 }
 
 
+void blinkError(int code) {
+	for (int i = 0; i < code; i++) {
+		digitalWrite(13, HIGH);
+		delay(200);
+		digitalWrite(13, LOW);
+		delay(200);
+	}
+	delay(1000);
+}
+
+
 bool door1BounceGuard = false;
 long door1LastDebounceTime = 0;
 
@@ -29,6 +40,7 @@ long door2LastDebounceTime = 0;
 
 	void setup(){
 		pinMode(11, OUTPUT); // led [Actuator]
+		pinMode(13, OUTPUT); // red [ErrorLed]
 		pinMode(10, INPUT); // door1 [Sensor]
 		pinMode(12, INPUT); // door2 [Sensor]
 		screen.begin(16, 2); // screen [StateActuator] on BUS 1
@@ -36,6 +48,8 @@ long door2LastDebounceTime = 0;
 	void loop() {
 			bool entering = currentState != lastState;
 			lastState = currentState;
+			int door1Value = digitalRead(10);
+			int door2Value = digitalRead(12);
 			switch(currentState){
 
 				case closed:
@@ -46,16 +60,18 @@ long door2LastDebounceTime = 0;
 					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(10) == HIGH && door1BounceGuard) {
+					else if( door1Value == HIGH && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
+						door2LastDebounceTime = millis();
 						currentState = open;
 					}
-					else if( digitalRead(12) == HIGH && door2BounceGuard) {
+					else if( door1Value == LOW && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
+						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = open;
 					}
@@ -69,12 +85,12 @@ long door2LastDebounceTime = 0;
 					}
 		 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 		 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+					if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( digitalRead(10) == LOW && digitalRead(12) == LOW && door1BounceGuard && door2BounceGuard) {
+					else if( door1Value == LOW && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = closed;
@@ -87,6 +103,7 @@ long door2LastDebounceTime = 0;
 						screen.clear();
 						screen.print("E doubleDoor");
 					}
+					blinkError(3);
 				break;
 		}
 	}

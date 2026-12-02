@@ -17,6 +17,17 @@ void stopActuators() {
 }
 
 
+void blinkError(int code) {
+	for (int i = 0; i < code; i++) {
+		digitalWrite(13, HIGH);
+		delay(200);
+		digitalWrite(13, LOW);
+		delay(200);
+	}
+	delay(1000);
+}
+
+
 bool btnABounceGuard = false;
 long btnALastDebounceTime = 0;
 
@@ -29,6 +40,7 @@ long btnBLastDebounceTime = 0;
 
 	void setup(){
 		pinMode(11, OUTPUT); // light [Actuator]
+		pinMode(13, OUTPUT); // red [ErrorLed]
 		pinMode(10, INPUT); // btnA [Sensor]
 		pinMode(12, INPUT); // btnB [Sensor]
 		screen.begin(16, 2); // screen [StateActuator] on BUS 1
@@ -36,6 +48,8 @@ long btnBLastDebounceTime = 0;
 	void loop() {
 			bool entering = currentState != lastState;
 			lastState = currentState;
+			int btnAValue = digitalRead(10);
+			int btnBValue = digitalRead(12);
 			switch(currentState){
 
 				case idle:
@@ -46,16 +60,18 @@ long btnBLastDebounceTime = 0;
 					}
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && btnABounceGuard && btnBBounceGuard) {
+					if( btnAValue == HIGH && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
 						btnALastDebounceTime = millis();
 						btnBLastDebounceTime = millis();
 						currentState = bothPressed;
 					}
-					else if( digitalRead(10) == HIGH && btnABounceGuard) {
+					else if( btnAValue == HIGH && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
 						btnALastDebounceTime = millis();
+						btnBLastDebounceTime = millis();
 						currentState = pressA;
 					}
-					else if( digitalRead(12) == HIGH && btnBBounceGuard) {
+					else if( btnAValue == LOW && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
+						btnALastDebounceTime = millis();
 						btnBLastDebounceTime = millis();
 						currentState = pressB;
 					}
@@ -69,12 +85,13 @@ long btnBLastDebounceTime = 0;
 					}
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
-					if( digitalRead(12) == HIGH && btnBBounceGuard) {
+					if( btnBValue == HIGH && btnBBounceGuard) {
 						btnBLastDebounceTime = millis();
 						currentState = bothPressed;
 					}
-					else if( digitalRead(10) == LOW && btnABounceGuard) {
+					else if( btnAValue == LOW && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
 						btnALastDebounceTime = millis();
+						btnBLastDebounceTime = millis();
 						currentState = idle;
 					}
 		
@@ -87,11 +104,12 @@ long btnBLastDebounceTime = 0;
 					}
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
-					if( digitalRead(10) == HIGH && btnABounceGuard) {
+					if( btnAValue == HIGH && btnABounceGuard) {
 						btnALastDebounceTime = millis();
 						currentState = bothPressed;
 					}
-					else if( digitalRead(12) == LOW && btnBBounceGuard) {
+					else if( btnAValue == LOW && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
+						btnALastDebounceTime = millis();
 						btnBLastDebounceTime = millis();
 						currentState = idle;
 					}
@@ -103,6 +121,7 @@ long btnBLastDebounceTime = 0;
 						screen.clear();
 						screen.print("E bothPressed");
 					}
+					blinkError(1);
 				break;
 		}
 	}

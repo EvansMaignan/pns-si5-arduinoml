@@ -4,6 +4,11 @@ import io.github.mosser.arduinoml.kernel.App;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.structural.*;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+
 /**
  * Quick and dirty visitor to support the generation of Wiring code
  */
@@ -97,8 +102,17 @@ public class ToWiring extends Visitor<StringBuffer> {
 				action.accept(this);
 			}
 
-			if (state.getTransition() != null) {
-				state.getTransition().accept(this);
+			if (!state.getTransitions().isEmpty()) {
+				// Refresh the bounce guard of every sensor read in this state, once, before the tests.
+				for (Sensor sensor : sensorsOf(state.getTransitions())) {
+					w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
+							sensor.getName(), sensor.getName()));
+				}
+				// The first transition is an "if", the next ones "else if": one transition fires per loop.
+				context.put("firstTransition", true);
+				for (Transition transition : state.getTransitions()) {
+					transition.accept(this);
+				}
 				w("\t\tbreak;\n");
 			}
 			return;
@@ -112,16 +126,40 @@ public class ToWiring extends Visitor<StringBuffer> {
 			return;
 		}
 		if(context.get("pass") == PASS.TWO) {
-			String sensorName = transition.getSensor().getName();
-			w(String.format("\t\t\t%sBounceGuard = millis() - %sLastDebounceTime > debounce;\n",
-					sensorName, sensorName));
-			w(String.format("\t\t\tif( digitalRead(%d) == %s && %sBounceGuard) {\n",
-					transition.getSensor().getPin(), transition.getValue(), sensorName));
-			w(String.format("\t\t\t\t%sLastDebounceTime = millis();\n", sensorName));
+			String keyword = Boolean.TRUE.equals(context.get("firstTransition")) ? "if" : "else if";
+			context.put("firstTransition", false);
+
+			StringBuilder test = new StringBuilder();
+			for (Condition condition : transition.getConditions()) {
+				test.append(String.format("digitalRead(%d) == %s && ", condition.getSensor().getPin(), condition.getValue()));
+			}
+			List<Sensor> sensors = sensorsOf(java.util.Collections.<Transition>singletonList(transition));
+			String sep = "";
+			for (Sensor sensor : sensors) {
+				test.append(sep).append(sensor.getName()).append("BounceGuard");
+				sep = " && ";
+			}
+			w(String.format("\t\t\t%s( %s) {\n", keyword, test));
+			for (Sensor sensor : sensors) {
+				w(String.format("\t\t\t\t%sLastDebounceTime = millis();\n", sensor.getName()));
+			}
 			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
 			w("\t\t\t}\n");
 			return;
 		}
+	}
+
+	/** Distinct sensors read by the signal transitions, in order of appearance. */
+	private static List<Sensor> sensorsOf(List<Transition> transitions) {
+		Set<Sensor> sensors = new LinkedHashSet<Sensor>();
+		for (Transition transition : transitions) {
+			if (transition instanceof SignalTransition) {
+				for (Condition condition : ((SignalTransition) transition).getConditions()) {
+					sensors.add(condition.getSensor());
+				}
+			}
+		}
+		return new ArrayList<Sensor>(sensors);
 	}
 
 	@Override

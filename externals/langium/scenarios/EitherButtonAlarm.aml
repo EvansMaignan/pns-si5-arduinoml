@@ -1,0 +1,19 @@
+// Extension scenario: boolean conditions with or / not
+// The buzzer rings as soon as at least one of the two buttons is pushed.
+// It stops only when neither button is pushed any more.
+app EitherButtonAlarm initial state off {
+	bricks
+		Actuator buzzer : 11
+		Sensor button1 : 10
+		Sensor button2 : 12
+
+	states
+		off {
+			buzzer <= LOW
+			button1 is HIGH or button2 is HIGH => on
+		}
+		on {
+			buzzer <= HIGH
+			not (button1 is HIGH or button2 is HIGH) => off
+		}
+}
