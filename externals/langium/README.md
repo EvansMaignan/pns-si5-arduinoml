@@ -68,12 +68,55 @@ app DoubleDoorError initial state closed {
 
 1. **Boolean conditions** (`or`, `not`, parentheses) with a truth-table validation. An error is usually a forbidden combination of sensors ("both doors open"), and the normal transitions must exclude it ("exactly one door open"). The validator proves that the transition to the error can fire, and warns when a normal transition overlaps it, i.e. when the order of the lines silently decides between normal behavior and error.
 2. **One read per sensor and per tick**, so the error condition and the normal conditions see the same values.
+3. **Messages on a screen**, see [Screen messages](#screen-messages). It is a small addition, not a second extension: it covers the core of the *LCD screen* extension (constant texts and brick values) and nothing more.
 
 ### Limits
 
 - **No recovery.** Error states are sinks, as the subject asks: only a reset of the board leaves them. Leaving an error would need transitions out of it, and the blocking blink would then have to become non-blocking.
 - **One code per error state**, shown by one LED. Codes above 9 are allowed but hard to read.
 - **Hardware not rechecked.** Both error scenarios compile for an Uno; the blinking has not been checked on the board yet.
+
+## Screen messages
+
+A state can write messages on an LCD screen (16 columns, 2 lines), next to its other actions. A message is a list of constant texts and brick values:
+
+```
+bricks
+	Actuator led : 11
+	Screen lcd : bus 1
+	Sensor door1 : 10
+states
+	open {
+		led <= HIGH
+		lcd shows "D1 ", door1, " LED ", led
+		lcd line 2 shows "open"
+		door1 is LOW => closed
+	}
+```
+
+- A text between quotes is written as is. A brick name is replaced by the current value of the brick: `HIGH` or `LOW`.
+- `line` is 1 or 2, and 1 when it is not given.
+- `Print` is an `Action`, like `WriteAction`: everything a state does is in one list, in the order it is written.
+- A value comes from a `DigitalBrick` (`BrickValue.brick`), so the linker rejects a screen as a value.
+
+### Generated code
+
+```c
+lcd.setCursor(0, 0);
+lcd.print("D1 ");
+lcd.print(door1Value == HIGH ? "HIGH" : "LOW ");
+lcd.print(" LED ");
+lcd.print(digitalRead(11) == HIGH ? "HIGH" : "LOW ");
+lcd.setCursor(0, 1);
+lcd.print("open");
+lcd.print("            ");
+```
+
+- The messages are written again on every tick of `loop()`, so the values stay up to date. There is no `clear()`: writing the same characters again does not flicker.
+- A value always takes 4 columns (`"LOW "` is padded), so the generator knows the width of each message and fills the rest of the line with spaces. A line that the state does not write is filled with spaces too, so no message of the previous state stays on the screen.
+- A sensor shown on the screen is read once per tick, like the sensors of the conditions. An actuator is read back from its output pin with `digitalRead`: on an Uno (AVR), it gives the level last written. This is not portable to every board.
+- The screen is wired on BUS 1 as `LiquidCrystal(2, 3, 4, 5, 6, 7, 8)` and its pins D2 to D9 are reserved.
+- When an error is entered, the screen is cleared once and stays blank: the error is shown by the LED only.
 
 ## Transition conditions
 

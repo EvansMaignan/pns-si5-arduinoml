@@ -16,7 +16,7 @@ export function isCondition(item: unknown): item is Condition {
 
 export interface Action extends AstNode {
     readonly $container: NormalState;
-    readonly $type: 'Action' | 'WriteAction';
+    readonly $type: 'Action' | 'Print' | 'WriteAction';
 }
 
 export const Action = 'Action';
@@ -63,6 +63,17 @@ export const Brick = 'Brick';
 
 export function isBrick(item: unknown): item is Brick {
     return reflection.isInstance(item, Brick);
+}
+
+export interface MessagePart extends AstNode {
+    readonly $container: Print;
+    readonly $type: 'BrickValue' | 'MessagePart' | 'Text';
+}
+
+export const MessagePart = 'MessagePart';
+
+export function isMessagePart(item: unknown): item is MessagePart {
+    return reflection.isInstance(item, MessagePart);
 }
 
 export interface NotCondition extends AstNode {
@@ -126,6 +137,20 @@ export const Transition = 'Transition';
 
 export function isTransition(item: unknown): item is Transition {
     return reflection.isInstance(item, Transition);
+}
+
+export interface Print extends Action {
+    readonly $container: NormalState;
+    readonly $type: 'Print';
+    line?: number
+    parts: Array<MessagePart>
+    screen: Reference<Screen>
+}
+
+export const Print = 'Print';
+
+export function isPrint(item: unknown): item is Print {
+    return reflection.isInstance(item, Print);
 }
 
 export interface WriteAction extends Action {
@@ -198,6 +223,30 @@ export function isSensor(item: unknown): item is Sensor {
     return reflection.isInstance(item, Sensor);
 }
 
+export interface BrickValue extends MessagePart {
+    readonly $container: Print;
+    readonly $type: 'BrickValue';
+    brick: Reference<DigitalBrick>
+}
+
+export const BrickValue = 'BrickValue';
+
+export function isBrickValue(item: unknown): item is BrickValue {
+    return reflection.isInstance(item, BrickValue);
+}
+
+export interface Text extends MessagePart {
+    readonly $container: Print;
+    readonly $type: 'Text';
+    value: string
+}
+
+export const Text = 'Text';
+
+export function isText(item: unknown): item is Text {
+    return reflection.isInstance(item, Text);
+}
+
 export interface ErrorState extends State {
     readonly $container: App;
     readonly $type: 'ErrorState';
@@ -229,17 +278,21 @@ export interface ArduinoMlAstType {
     AndCondition: AndCondition
     App: App
     Brick: Brick
+    BrickValue: BrickValue
     Condition: Condition
     DigitalBrick: DigitalBrick
     ErrorLed: ErrorLed
     ErrorState: ErrorState
+    MessagePart: MessagePart
     NormalState: NormalState
     NotCondition: NotCondition
     OrCondition: OrCondition
+    Print: Print
     Screen: Screen
     Sensor: Sensor
     SensorCondition: SensorCondition
     State: State
+    Text: Text
     Transition: Transition
     WriteAction: WriteAction
 }
@@ -247,7 +300,7 @@ export interface ArduinoMlAstType {
 export class ArduinoMlAstReflection extends AbstractAstReflection {
 
     getAllTypes(): string[] {
-        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'Condition', 'DigitalBrick', 'ErrorLed', 'ErrorState', 'NormalState', 'NotCondition', 'OrCondition', 'Screen', 'Sensor', 'SensorCondition', 'State', 'Transition', 'WriteAction'];
+        return ['Action', 'Actuator', 'AndCondition', 'App', 'Brick', 'BrickValue', 'Condition', 'DigitalBrick', 'ErrorLed', 'ErrorState', 'MessagePart', 'NormalState', 'NotCondition', 'OrCondition', 'Print', 'Screen', 'Sensor', 'SensorCondition', 'State', 'Text', 'Transition', 'WriteAction'];
     }
 
     protected override computeIsSubtype(subtype: string, supertype: string): boolean {
@@ -258,6 +311,7 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
             case SensorCondition: {
                 return this.isSubtype(Condition, supertype);
             }
+            case Print:
             case WriteAction: {
                 return this.isSubtype(Action, supertype);
             }
@@ -269,6 +323,10 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
             case DigitalBrick:
             case Screen: {
                 return this.isSubtype(Brick, supertype);
+            }
+            case BrickValue:
+            case Text: {
+                return this.isSubtype(MessagePart, supertype);
             }
             case ErrorState:
             case NormalState: {
@@ -285,6 +343,12 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
         switch (referenceId) {
             case 'App:initial': {
                 return NormalState;
+            }
+            case 'BrickValue:brick': {
+                return DigitalBrick;
+            }
+            case 'Print:screen': {
+                return Screen;
             }
             case 'SensorCondition:sensor': {
                 return Sensor;
@@ -310,6 +374,14 @@ export class ArduinoMlAstReflection extends AbstractAstReflection {
                         { name: 'bricks', type: 'array' },
                         { name: 'errorStates', type: 'array' },
                         { name: 'states', type: 'array' }
+                    ]
+                };
+            }
+            case 'Print': {
+                return {
+                    name: 'Print',
+                    mandatory: [
+                        { name: 'parts', type: 'array' }
                     ]
                 };
             }

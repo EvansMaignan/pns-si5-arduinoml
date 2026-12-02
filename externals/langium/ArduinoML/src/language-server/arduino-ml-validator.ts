@@ -1,6 +1,18 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isScreen, isSensorCondition, NormalState } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isScreen, isSensorCondition, isText, NormalState, Print } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
+
+// Size of the LCD screen.
+export const LCD_COLUMNS = 16;
+export const LCD_LINES = 2;
+
+// A brick value is printed as "HIGH" or "LOW " (padded): always 4 columns.
+export const VALUE_WIDTH = 4;
+
+/** Number of columns a message takes on the screen. */
+export function messageWidth(print: Print): number {
+    return print.parts.reduce((width, part) => width + (isText(part) ? part.value.length : VALUE_WIDTH), 0);
+}
 
 // Beyond this, the blinks of an error code are hard to count by eye.
 const MAX_BLINKS = 9;
