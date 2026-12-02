@@ -1,38 +1,34 @@
 // Extension scenario: exception throwing (exclusive buttons)
-// The screen is plugged on BUS 1 (pins D2 to D9), the light is on D11, the
-// buttons on D10 and D12.
-// - Hold A alone: the light is on, the screen shows "pressA".
-// - Hold B alone: the light is on, the screen shows "pressB".
-// - Release the button: the light is off, the screen shows "idle".
-// - Push A and B together: error, the light goes off, the red LED (D13)
-//   blinks once, pauses, and starts again (error code 1), and the screen
-//   shows "E bothPressed" forever.
+// The light is on D11, the buttons on D10 and D12.
+// - Hold A alone, or B alone: the light is on.
+// - Release the button: the light is off.
+// - Push A and B together: error, the light goes off, and the red LED (D13)
+//   blinks once, pauses, and starts again (error code 1), forever.
 app ExclusiveButtonsError initial state idle {
 	bricks
 		Actuator light : 11
-		StateActuator screen : bus 1
 		ErrorLed red : 13
 		Sensor btnA : 10
 		Sensor btnB : 12
 
 	states
-		idle via screen {
+		idle {
 			light <= LOW
 			btnA is HIGH and btnB is HIGH => bothPressed
 			btnA is HIGH and btnB is LOW => pressA
 			btnA is LOW and btnB is HIGH => pressB
 		}
-		pressA via screen {
+		pressA {
 			light <= HIGH
 			btnB is HIGH => bothPressed
 			btnA is LOW and btnB is LOW => idle
 		}
-		pressB via screen {
+		pressB {
 			light <= HIGH
 			btnA is HIGH => bothPressed
 			btnA is LOW and btnB is LOW => idle
 		}
 
 	errors
-		bothPressed code 1 via screen
+		bothPressed code 1
 }

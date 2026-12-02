@@ -7,11 +7,6 @@ enum STATE {idle, pressA, pressB, bothPressed};
 
 STATE currentState = idle;
 
-#include <LiquidCrystal.h>
-LiquidCrystal screen(2, 3, 4, 5, 6, 7, 8); // BUS 1
-int lastState = -1;
-
-
 void stopActuators() {
 	digitalWrite(11, LOW); // light off
 }
@@ -43,21 +38,14 @@ long btnBLastDebounceTime = 0;
 		pinMode(13, OUTPUT); // red [ErrorLed]
 		pinMode(10, INPUT); // btnA [Sensor]
 		pinMode(12, INPUT); // btnB [Sensor]
-		screen.begin(16, 2); // screen [StateActuator] on BUS 1
 	}
 	void loop() {
-			bool entering = currentState != lastState;
-			lastState = currentState;
 			int btnAValue = digitalRead(10);
 			int btnBValue = digitalRead(12);
 			switch(currentState){
 
 				case idle:
 					digitalWrite(11,LOW);
-					if (entering) {
-						screen.clear();
-						screen.print("idle");
-					}
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
 					if( btnAValue == HIGH && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
@@ -79,10 +67,6 @@ long btnBLastDebounceTime = 0;
 				break;
 				case pressA:
 					digitalWrite(11,HIGH);
-					if (entering) {
-						screen.clear();
-						screen.print("pressA");
-					}
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 					if( btnBValue == HIGH && btnBBounceGuard) {
@@ -98,10 +82,6 @@ long btnBLastDebounceTime = 0;
 				break;
 				case pressB:
 					digitalWrite(11,HIGH);
-					if (entering) {
-						screen.clear();
-						screen.print("pressB");
-					}
 		 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 		 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
 					if( btnAValue == HIGH && btnABounceGuard) {
@@ -117,10 +97,6 @@ long btnBLastDebounceTime = 0;
 				break;
 				case bothPressed:
 					stopActuators();
-					if (entering) {
-						screen.clear();
-						screen.print("E bothPressed");
-					}
 					blinkError(1);
 				break;
 		}

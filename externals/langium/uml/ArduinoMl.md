@@ -39,6 +39,9 @@ classDiagram
     }
     class OrCondition {
     }
+    class Screen {
+        +number bus
+    }
     class Sensor {
     }
     class SensorCondition {
@@ -47,9 +50,6 @@ classDiagram
     class State {
         <<abstract>>
         +string name
-    }
-    class StateActuator {
-        +number bus
     }
     class Transition {
     }
@@ -64,8 +64,8 @@ classDiagram
     DigitalBrick <|-- Actuator
     Brick <|-- DigitalBrick
     DigitalBrick <|-- ErrorLed
+    Brick <|-- Screen
     DigitalBrick <|-- Sensor
-    Brick <|-- StateActuator
     State <|-- ErrorState
     State <|-- NormalState
     AndCondition *--> "1" Condition : left
@@ -78,7 +78,6 @@ classDiagram
     OrCondition *--> "1" Condition : left
     OrCondition *--> "1" Condition : right
     SensorCondition --> "1" Sensor : sensor
-    State --> "0..1" StateActuator : actuator
     Transition *--> "1" Condition : condition
     Transition --> "1" State : next
     WriteAction --> "1" Actuator : actuator

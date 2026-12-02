@@ -13,10 +13,10 @@ digraph ArduinoMl {
     NormalState [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>NormalState</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     NotCondition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>NotCondition</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     OrCondition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>OrCondition</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
+    Screen [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>Screen</B></TD></TR><TR><TD ALIGN="LEFT">bus : number<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Sensor [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>Sensor</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     SensorCondition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>SensorCondition</B></TD></TR><TR><TD ALIGN="LEFT">value : 'HIGH' | 'LOW'<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     State [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>State</I></TD></TR><TR><TD ALIGN="LEFT">name : string<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
-    StateActuator [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>StateActuator</B></TD></TR><TR><TD ALIGN="LEFT">bus : number<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Transition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>Transition</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     WriteAction [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>WriteAction</B></TD></TR><TR><TD ALIGN="LEFT">value : 'HIGH' | 'LOW'<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     OrCondition -> Condition [arrowhead=empty];
@@ -27,8 +27,8 @@ digraph ArduinoMl {
     Actuator -> DigitalBrick [arrowhead=empty];
     DigitalBrick -> Brick [arrowhead=empty];
     ErrorLed -> DigitalBrick [arrowhead=empty];
+    Screen -> Brick [arrowhead=empty];
     Sensor -> DigitalBrick [arrowhead=empty];
-    StateActuator -> Brick [arrowhead=empty];
     ErrorState -> State [arrowhead=empty];
     NormalState -> State [arrowhead=empty];
     AndCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1"];
@@ -41,7 +41,6 @@ digraph ArduinoMl {
     OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1"];
     OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="right", headlabel="1"];
     SensorCondition -> Sensor [arrowhead=vee, label="sensor", headlabel="1"];
-    State -> StateActuator [arrowhead=vee, label="actuator", headlabel="0..1"];
     Transition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="condition", headlabel="1"];
     Transition -> State [arrowhead=vee, label="next", headlabel="1"];
     WriteAction -> Actuator [arrowhead=vee, label="actuator", headlabel="1"];
