@@ -50,12 +50,28 @@ public class GroovuinoMLModel {
 		this.binding.setVariable(name, state);
 	}
 	
-	public SignalTransition createTransition(State from, State to, Sensor sensor, SIGNAL value) {
-		SignalTransition transition = new SignalTransition();
+	public Transition createTransition(State from, State to) {
+		Transition transition = new Transition();
 		transition.setNext(to);
-		transition.addCondition(sensor, value);
 		from.addTransition(transition);
 		return transition;
+	}
+
+	/**
+	 * Builds the condition tree of "a and b or c and d": each inner list is joined
+	 * by and, then the lists by or, both from the left. "and" binds tighter than
+	 * "or", as in the external DSL: the tree is the same as the one Langium parses.
+	 */
+	public static Condition disjunction(List<List<SensorCondition>> conjunctions) {
+		Condition result = null;
+		for (List<SensorCondition> conjunction : conjunctions) {
+			Condition and = null;
+			for (SensorCondition read : conjunction) {
+				and = and == null ? read : new AndCondition(and, read);
+			}
+			result = result == null ? and : new OrCondition(result, and);
+		}
+		return result;
 	}
 	
 	public void setInitialState(State state) {

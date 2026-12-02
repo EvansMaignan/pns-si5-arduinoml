@@ -120,7 +120,7 @@ public class ToWiring extends Visitor<StringBuffer> {
 	}
 
 	@Override
-	public void visit(SignalTransition transition) {
+	public void visit(Transition transition) {
 		if(context.get("pass") == PASS.ONE) {
 			return;
 		}
@@ -128,15 +128,12 @@ public class ToWiring extends Visitor<StringBuffer> {
 			String keyword = Boolean.TRUE.equals(context.get("firstTransition")) ? "if" : "else if";
 			context.put("firstTransition", false);
 
-			StringBuilder test = new StringBuilder();
-			for (Condition condition : transition.getConditions()) {
-				test.append(String.format("digitalRead(%d) == %s && ", condition.getSensor().getPin(), condition.getValue()));
-			}
-			List<Sensor> sensors = sensorsOf(java.util.Collections.<Transition>singletonList(transition));
-			String sep = "";
+			// The transition fires only when its condition holds and none of the sensors it reads has bounced recently.
+			Condition condition = transition.getCondition();
+			List<Sensor> sensors = sensorsOf(java.util.Collections.singletonList(transition));
+			StringBuilder test = new StringBuilder(precedence(condition) < 2 ? "(" + condition(condition) + ")" : condition(condition));
 			for (Sensor sensor : sensors) {
-				test.append(sep).append(sensor.getName()).append("BounceGuard");
-				sep = " && ";
+				test.append(" && ").append(sensor.getName()).append("BounceGuard");
 			}
 			w(String.format("\t\t\t%s( %s) {\n", keyword, test));
 			for (Sensor sensor : sensors) {
@@ -148,17 +145,60 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 	}
 
-	/** Distinct sensors read by the signal transitions, in order of appearance. */
+	/** Distinct sensors read by the transitions, in order of appearance. */
 	private static List<Sensor> sensorsOf(List<Transition> transitions) {
 		Set<Sensor> sensors = new LinkedHashSet<Sensor>();
 		for (Transition transition : transitions) {
-			if (transition instanceof SignalTransition) {
-				for (Condition condition : ((SignalTransition) transition).getConditions()) {
-					sensors.add(condition.getSensor());
-				}
-			}
+			addSensors(transition.getCondition(), sensors);
 		}
 		return new ArrayList<Sensor>(sensors);
+	}
+
+	private static void addSensors(Condition condition, Set<Sensor> sensors) {
+		if (condition instanceof SensorCondition) {
+			sensors.add(((SensorCondition) condition).getSensor());
+		} else if (condition instanceof NotCondition) {
+			addSensors(((NotCondition) condition).getOperand(), sensors);
+		} else if (condition instanceof AndCondition) {
+			addSensors(((AndCondition) condition).getLeft(), sensors);
+			addSensors(((AndCondition) condition).getRight(), sensors);
+		} else if (condition instanceof OrCondition) {
+			addSensors(((OrCondition) condition).getLeft(), sensors);
+			addSensors(((OrCondition) condition).getRight(), sensors);
+		}
+	}
+
+	/** Binding strength of each operator, from the loosest: or (||) < and (&&) < not < sensor read. */
+	private static int precedence(Condition condition) {
+		if (condition instanceof OrCondition) return 1;
+		if (condition instanceof AndCondition) return 2;
+		if (condition instanceof NotCondition) return 3;
+		return 4;
+	}
+
+	/** Compiles a condition to a C boolean expression, with parentheses only where the precedence needs them. */
+	private static String condition(Condition condition) {
+		if (condition instanceof SensorCondition) {
+			SensorCondition read = (SensorCondition) condition;
+			return String.format("digitalRead(%d) == %s", read.getSensor().getPin(), read.getValue());
+		}
+		if (condition instanceof NotCondition) {
+			Condition negated = ((NotCondition) condition).getOperand();
+			if (negated instanceof SensorCondition) {
+				SensorCondition read = (SensorCondition) negated;
+				return String.format("digitalRead(%d) != %s", read.getSensor().getPin(), read.getValue());
+			}
+			// In C, ! binds tighter than == and !=, so its operand is always parenthesized.
+			return "!(" + condition(negated) + ")";
+		}
+		boolean or = condition instanceof OrCondition;
+		Condition left = or ? ((OrCondition) condition).getLeft() : ((AndCondition) condition).getLeft();
+		Condition right = or ? ((OrCondition) condition).getRight() : ((AndCondition) condition).getRight();
+		return operand(left, precedence(condition)) + (or ? " || " : " && ") + operand(right, precedence(condition));
+	}
+
+	private static String operand(Condition child, int min) {
+		return precedence(child) < min ? "(" + condition(child) + ")" : condition(child);
 	}
 
 	@Override

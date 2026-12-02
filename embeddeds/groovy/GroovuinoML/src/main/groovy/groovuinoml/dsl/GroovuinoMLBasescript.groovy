@@ -1,6 +1,7 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
+import io.github.mosser.arduinoml.kernel.behavioral.SensorCondition
 import io.github.mosser.arduinoml.kernel.behavioral.State
 import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.Sensor
@@ -41,28 +42,28 @@ abstract class GroovuinoMLBasescript extends Script {
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
 	}
 	
-	// from state1 to state2 when sensor becomes signal [and sensor becomes signal]*n
+	// from state1 to state2 when sensor becomes signal [(and | or) sensor becomes signal]*n
+	// "and" binds tighter than "or": a and b or c and d means (a and b) or (c and d).
 	def from(state1) {
 		[to: { state2 -> 
 			[when: { sensor ->
-				[becomes: { signal -> 
-					def transition = ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-						state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
-						state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2, 
-						sensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(sensor) : (Sensor)sensor, 
-						signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
-					// recursive closure to allow multiple and conditions, all required to fire the transition
-					def closure
-					closure = { otherSensor ->
-						[becomes: { otherSignal ->
-							transition.addCondition(
-								otherSensor instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(otherSensor) : (Sensor)otherSensor,
-								otherSignal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(otherSignal) : (SIGNAL)otherSignal)
-							[and: closure]
-						}]
-					}
-					[and: closure]
-				}]
+				def transition = ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
+					state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
+					state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2)
+				// the condition in disjunctive form: a list of conjunctions of sensor reads.
+				// The tree is rebuilt after each read, so it is complete wherever the chain stops.
+				List<List<SensorCondition>> conjunctions = [[]]
+				def read
+				read = { reader ->
+					[becomes: { signal ->
+						conjunctions.last().add(new SensorCondition(
+							reader instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(reader) : (Sensor)reader,
+							signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal))
+						transition.setCondition(GroovuinoMLModel.disjunction(conjunctions))
+						[and: read, or: { other -> conjunctions.add([]); read(other) }]
+					}]
+				}
+				read(sensor)
 			}]
 		}]
 	}
