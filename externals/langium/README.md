@@ -99,6 +99,8 @@ states
 - `Print` is an `Action`, like `WriteAction`: everything a state does is in one list, in the order it is written.
 - A value comes from a `DigitalBrick` (`BrickValue.brick`), so the linker rejects a screen as a value.
 
+`scenarios/DoorMonitor.aml` monitors the double door of `DoubleDoorError` on a screen: both doors on line 1, the LED and the state on line 2.
+
 ### Generated code
 
 ```c
