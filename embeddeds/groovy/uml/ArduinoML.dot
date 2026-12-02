@@ -8,6 +8,7 @@ digraph ArduinoML {
     Brick [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Brick</I></TD></TR><TR><TD ALIGN="LEFT">name : String<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     Condition [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Condition</I></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     DigitalBrick [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>DigitalBrick</I></TD></TR><TR><TD ALIGN="LEFT">pin : int<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
+    ErrorLed [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>ErrorLed</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     ErrorState [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>ErrorState</B></TD></TR><TR><TD ALIGN="LEFT">code : int<BR ALIGN="LEFT"/></TD></TR></TABLE>>];
     NamedElement [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;interface&raquo;<BR/><B>NamedElement</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     NormalState [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>NormalState</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
@@ -22,6 +23,7 @@ digraph ArduinoML {
     Actuator -> DigitalBrick [arrowhead=empty];
     AndCondition -> Condition [arrowhead=empty];
     DigitalBrick -> Brick [arrowhead=empty];
+    ErrorLed -> DigitalBrick [arrowhead=empty];
     ErrorState -> State [arrowhead=empty];
     NormalState -> State [arrowhead=empty];
     NotCondition -> Condition [arrowhead=empty];

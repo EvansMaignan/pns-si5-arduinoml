@@ -28,6 +28,8 @@ classDiagram
         <<abstract>>
         +int pin
     }
+    class ErrorLed {
+    }
     class ErrorState {
         +int code
     }
@@ -62,6 +64,7 @@ classDiagram
     DigitalBrick <|-- Actuator
     Condition <|-- AndCondition
     Brick <|-- DigitalBrick
+    DigitalBrick <|-- ErrorLed
     State <|-- ErrorState
     State <|-- NormalState
     Condition <|-- NotCondition
