@@ -8,7 +8,7 @@ Filled diamonds are containments, plain arrows are references to elements define
 classDiagram
     direction LR
     class Action {
-        +SIGNAL value
+        <<abstract>>
     }
     class Actuator {
     }
@@ -20,13 +20,21 @@ classDiagram
     class Brick {
         <<abstract>>
         +String name
-        +int pin
     }
     class Condition {
         <<abstract>>
     }
+    class DigitalBrick {
+        <<abstract>>
+        +int pin
+    }
+    class ErrorState {
+        +int code
+    }
     class NamedElement {
         <<interface>>
+    }
+    class NormalState {
     }
     class NotCondition {
     }
@@ -43,31 +51,40 @@ classDiagram
         +SIGNAL value
     }
     class State {
+        <<abstract>>
         +String name
     }
     class Transition {
     }
-    Brick <|-- Actuator
+    class WriteAction {
+        +SIGNAL value
+    }
+    DigitalBrick <|-- Actuator
     Condition <|-- AndCondition
+    Brick <|-- DigitalBrick
+    State <|-- ErrorState
+    State <|-- NormalState
     Condition <|-- NotCondition
     Condition <|-- OrCondition
-    Brick <|-- Sensor
+    DigitalBrick <|-- Sensor
     Condition <|-- SensorCondition
+    Action <|-- WriteAction
     NamedElement <|.. App
     NamedElement <|.. Brick
     NamedElement <|.. State
-    Action --> "1" Actuator : actuator
     AndCondition --> "1" Condition : left
     AndCondition --> "1" Condition : right
     App *--> "0..*" Brick : bricks
-    App *--> "0..*" State : states
-    App --> "1" State : initial
+    App *--> "0..*" NormalState : states
+    App *--> "0..*" ErrorState : errorStates
+    App --> "1" NormalState : initial
+    NormalState *--> "0..*" Action : actions
+    NormalState *--> "0..*" Transition : transitions
     NotCondition --> "1" Condition : operand
     OrCondition --> "1" Condition : left
     OrCondition --> "1" Condition : right
     SensorCondition --> "1" Sensor : sensor
-    State *--> "0..*" Action : actions
-    State *--> "0..*" Transition : transitions
     Transition --> "1" Condition : condition
     Transition --> "1" State : next
+    WriteAction --> "1" Actuator : actuator
 ```

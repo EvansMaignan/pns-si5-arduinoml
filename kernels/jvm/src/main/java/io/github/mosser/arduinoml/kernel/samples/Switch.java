@@ -22,18 +22,18 @@ public class Switch {
 		led.setPin(12);
 
 		// Declaring states
-		State on = new State();
+		NormalState on = new NormalState();
 		on.setName("on");
 
-		State off = new State();
+		NormalState off = new NormalState();
 		off.setName("off");
 
 		// Creating actions
-		Action switchTheLightOn = new Action();
+		WriteAction switchTheLightOn = new WriteAction();
 		switchTheLightOn.setActuator(led);
 		switchTheLightOn.setValue(SIGNAL.HIGH);
 
-		Action switchTheLightOff = new Action();
+		WriteAction switchTheLightOff = new WriteAction();
 		switchTheLightOff.setActuator(led);
 		switchTheLightOff.setValue(SIGNAL.LOW);
 

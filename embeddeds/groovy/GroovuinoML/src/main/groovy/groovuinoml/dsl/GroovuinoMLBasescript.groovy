@@ -1,8 +1,10 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
+import io.github.mosser.arduinoml.kernel.behavioral.NormalState
 import io.github.mosser.arduinoml.kernel.behavioral.SensorCondition
 import io.github.mosser.arduinoml.kernel.behavioral.State
+import io.github.mosser.arduinoml.kernel.behavioral.WriteAction
 import io.github.mosser.arduinoml.kernel.structural.Actuator
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
@@ -27,7 +29,7 @@ abstract class GroovuinoMLBasescript extends Script {
 		def closure
 		closure = { actuator -> 
 			[becomes: { signal ->
-				Action action = new Action()
+				WriteAction action = new WriteAction()
 				action.setActuator(actuator instanceof String ? (Actuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (Actuator)actuator)
 				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
 				actions.add(action)
@@ -39,7 +41,7 @@ abstract class GroovuinoMLBasescript extends Script {
 	
 	// initial state
 	def initial(state) {
-		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (State)state)
+		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (NormalState)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (NormalState)state)
 	}
 	
 	// from state1 to state2 when sensor becomes signal [(and | or) sensor becomes signal]*n
@@ -48,7 +50,7 @@ abstract class GroovuinoMLBasescript extends Script {
 		[to: { state2 -> 
 			[when: { sensor ->
 				def transition = ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-					state1 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (State)state1, 
+					state1 instanceof String ? (NormalState)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (NormalState)state1, 
 					state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2)
 				// the condition in disjunctive form: a list of conjunctions of sensor reads.
 				// The tree is rebuilt after each read, so it is complete wherever the chain stops.
