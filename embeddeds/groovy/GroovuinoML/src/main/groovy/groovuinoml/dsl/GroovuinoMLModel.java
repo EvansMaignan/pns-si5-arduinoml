@@ -184,6 +184,9 @@ public class GroovuinoMLModel {
 			}
 			for (Transition transition : state.getTransitions()) {
 				targets.add(transition.getNext());
+				if (transition.getCondition() == null) {
+					errors.add(where + "the transition to '" + transition.getNext().getName() + "' has no condition (when <sensor> becomes <signal>).");
+				}
 			}
 			// Each actuator gets one value and each line of the screen one
 			// message: a second one would overwrite the first on every tick.

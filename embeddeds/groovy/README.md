@@ -118,7 +118,7 @@ export "DoubleDoor"
 
 | Check | Level |
 |---|---|
-| No state, no initial state, a state without action or without transition | error |
+| No state, no initial state, a state without action or without transition, a transition without condition | error |
 | Two bricks on the same pin, or a brick on a pin of the screen bus (D2 to D9) | error |
 | More than one screen, a bus other than BUS 1, more than one error LED | error |
 | Error states without an error LED | error |
