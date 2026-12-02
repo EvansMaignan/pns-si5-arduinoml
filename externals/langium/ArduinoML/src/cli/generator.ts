@@ -1,7 +1,8 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isErrorState, isNotCondition, isOrCondition, isScreen, isSensor, isSensorCondition, isWriteAction, Screen, Sensor, NormalState, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isBrickValue, isErrorLed, isErrorState, isNotCondition, isOrCondition, isPrint, isScreen, isSensor, isSensorCondition, isText, isWriteAction, MessagePart, NormalState, Print, Screen, Sensor, Transition } from '../language-server/generated/ast';
+import { LCD_COLUMNS, LCD_LINES, messageWidth } from '../language-server/arduino-ml-validator';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -77,6 +78,7 @@ long `+brick.name+`LastDebounceTime = 0;
     // Each sensor is read once per tick, before the conditions are tested:
     // every condition sees the same value, even when a pin changes while they
     // are evaluated (a bouncing button read twice could give HIGH then LOW).
+    // A sensor shown on the screen is read the same way.
     for(const sensor of readSensors(app)){
         fileNode.append(`
 			int `+sensor.name+`Value = digitalRead(`+sensor.pin+`);`)
@@ -166,6 +168,9 @@ void blinkError(int code) {
 		for(const action of state.actions){
 			compileAction(action, fileNode)
 		}
+		if (screen) {
+			compileBlankLines(state, screen, fileNode)
+		}
 		compileTransitions(state.transitions, screen, fileNode)
 		fileNode.append(`
 				break;`)
@@ -176,6 +181,56 @@ void blinkError(int code) {
 		if (isWriteAction(action)) {
 			fileNode.append(`
 					digitalWrite(`+action.actuator.ref?.pin+`,`+action.value+`);`)
+		} else if (isPrint(action)) {
+			compilePrint(action, fileNode)
+		}
+	}
+
+	// The message is rewritten on every tick, without clear(): writing the same
+	// characters again does not flicker, and the brick values stay up to date.
+	// Spaces fill the rest of the line, so a longer message written before
+	// leaves nothing behind. A value always takes 4 columns ("HIGH" or "LOW "),
+	// so the padding is known when the code is generated.
+	function compilePrint(print: Print, fileNode: CompositeGeneratorNode) {
+		const screen = print.screen.ref?.name
+		fileNode.append(`
+					`+screen+`.setCursor(0, `+(lineOf(print) - 1)+`);`)
+		for (const part of print.parts) {
+			fileNode.append(`
+					`+screen+`.print(`+compilePart(part)+`);`)
+		}
+		const padding = LCD_COLUMNS - messageWidth(print)
+		if (padding > 0) {
+			fileNode.append(`
+					`+screen+`.print("`+' '.repeat(padding)+`");`)
+		}
+	}
+
+	function lineOf(print: Print): number {
+		return print.line ?? 1
+	}
+
+	// A sensor is printed from its read of this tick. An actuator is read back
+	// from its output pin: on an Uno, digitalRead gives the level last written.
+	function compilePart(part: MessagePart): string {
+		if (isText(part)) {
+			return '"'+part.value.replace(/\\/g, '\\\\').replace(/"/g, '\\"')+'"'
+		}
+		const brick = isBrickValue(part) ? part.brick.ref : undefined
+		const value = isSensor(brick) ? brick.name+'Value' : 'digitalRead('+brick?.pin+')'
+		return value+' == HIGH ? "HIGH" : "LOW "'
+	}
+
+	// A line that the state does not write is blanked: it would otherwise keep
+	// the message of the previous state.
+	function compileBlankLines(state: NormalState, screen: Screen, fileNode: CompositeGeneratorNode) {
+		const written = state.actions.filter(isPrint).map(lineOf)
+		for (let line = 1; line <= LCD_LINES; line++) {
+			if (!written.includes(line)) {
+				fileNode.append(`
+					`+screen.name+`.setCursor(0, `+(line - 1)+`);
+					`+screen.name+`.print("`+' '.repeat(LCD_COLUMNS)+`");`)
+			}
 		}
 	}
 
@@ -190,10 +245,12 @@ void blinkError(int code) {
 		return sensorsOfCondition(condition.left).concat(sensorsOfCondition(condition.right))
 	}
 
-	/** Sensors read by at least one transition, in declaration order. */
+	/** Sensors read by at least one transition or shown on the screen, in declaration order. */
 	function readSensors(app: App): Sensor[] {
+		const shown = app.states.flatMap(s => s.actions.filter(isPrint))
+			.flatMap(p => p.parts.filter(isBrickValue).map(v => v.brick.ref))
 		const read = sensorsOf(app.states.flatMap(s => s.transitions))
-		return app.bricks.filter(isSensor).filter(s => read.includes(s.name))
+		return app.bricks.filter(isSensor).filter(s => read.includes(s.name) || shown.includes(s))
 	}
 
 	function sensorsOf(transitions: Transition[]): string[] {

@@ -62,6 +62,26 @@ interface WriteAction extends Action {
 	value: 'HIGH' | 'LOW'
 }
 
+// Writes a message on one line of the screen (line 1 when not given), made of
+// constant texts and of the current value of digital bricks.
+interface Print extends Action {
+	screen: @Screen
+	line?: number
+	parts: MessagePart[]
+}
+
+interface MessagePart {}
+
+// A constant text, written as is.
+interface Text extends MessagePart {
+	value: string
+}
+
+// The current value of a sensor or an actuator: HIGH or LOW.
+interface BrickValue extends MessagePart {
+	brick: @DigitalBrick
+}
+
 interface Transition {
 	condition: Condition
 	next: @State
@@ -118,8 +138,7 @@ Sensor returns Sensor:
 
 NormalState returns NormalState:
 	name=ID '{'
-		actions+=WriteAction
-		(actions+=WriteAction)*
+		(actions+=WriteAction | actions+=Print)+
 		transitions+=Transition
 		(transitions+=Transition)*
 	'}';
@@ -129,6 +148,17 @@ ErrorState returns ErrorState:
 
 WriteAction returns WriteAction:
 	actuator=[Actuator:ID] '<=' value=('HIGH' | 'LOW');
+
+// lcd shows "door ", door1        lcd line 2 shows "LED ", led
+Print returns Print:
+	screen=[Screen:ID] ('line' line=INT)? 'shows'
+	(parts+=Text | parts+=BrickValue) (',' (parts+=Text | parts+=BrickValue))*;
+
+Text returns Text:
+	value=STRING;
+
+BrickValue returns BrickValue:
+	brick=[DigitalBrick:ID];
 
 Transition returns Transition:
 	condition=Condition '=>' next=[State:ID];
