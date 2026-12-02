@@ -8,9 +8,9 @@ Filled diamonds are containments, plain arrows are cross-references resolved by 
 classDiagram
     direction LR
     class Action {
+        <<abstract>>
     }
     class Actuator {
-        +number outputPin
     }
     class AndCondition {
     }
@@ -24,8 +24,11 @@ classDiagram
     class Condition {
         <<abstract>>
     }
+    class DigitalBrick {
+        <<abstract>>
+        +number pin
+    }
     class ErrorLed {
-        +number outputPin
     }
     class ErrorState {
         +number code
@@ -37,12 +40,9 @@ classDiagram
     class OrCondition {
     }
     class Sensor {
-        +number inputPin
     }
     class SensorCondition {
-    }
-    class Signal {
-        +string value
+        +"HIGH" | "LOW" value
     }
     class State {
         <<abstract>>
@@ -53,18 +53,21 @@ classDiagram
     }
     class Transition {
     }
+    class WriteAction {
+        +"HIGH" | "LOW" value
+    }
     Condition <|-- OrCondition
     Condition <|-- AndCondition
     Condition <|-- NotCondition
     Condition <|-- SensorCondition
-    Brick <|-- Actuator
-    Brick <|-- ErrorLed
-    Brick <|-- Sensor
+    Action <|-- WriteAction
+    DigitalBrick <|-- Actuator
+    Brick <|-- DigitalBrick
+    DigitalBrick <|-- ErrorLed
+    DigitalBrick <|-- Sensor
     Brick <|-- StateActuator
     State <|-- ErrorState
     State <|-- NormalState
-    Action --> "1" Actuator : actuator
-    Action *--> "1" Signal : value
     AndCondition *--> "1" Condition : left
     AndCondition *--> "1" Condition : right
     App --> "1" NormalState : initial
@@ -75,10 +78,10 @@ classDiagram
     OrCondition *--> "1" Condition : left
     OrCondition *--> "1" Condition : right
     SensorCondition --> "1" Sensor : sensor
-    SensorCondition *--> "1" Signal : value
     State --> "0..1" StateActuator : actuator
     Transition *--> "1" Condition : condition
     Transition --> "1" State : next
+    WriteAction --> "1" Actuator : actuator
     NormalState *--> "1..*" Action : actions
     NormalState *--> "1..*" Transition : transitions
 ```

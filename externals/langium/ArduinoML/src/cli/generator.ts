@@ -1,7 +1,7 @@
 import fs from 'fs';
 import { CompositeGeneratorNode, NL, toString } from 'langium';
 import path from 'path';
-import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
+import { Action, Actuator, App, Condition, ErrorState, isActuator, isAndCondition, isErrorLed, isNotCondition, isOrCondition, isSensor, isSensorCondition, isStateActuator, isWriteAction, Sensor, NormalState, State, StateActuator, Transition } from '../language-server/generated/ast';
 import { extractDestinationAndName } from './cli-util';
 
 export function generateInoFile(app: App, filePath: string, destination: string | undefined): string {
@@ -41,7 +41,7 @@ STATE currentState = `+app.initial.ref?.name+`;`
     }
     const errorLed = app.bricks.find(isErrorLed)
     if (errorLed) {
-        compileBlinkError(errorLed.outputPin, fileNode)
+        compileBlinkError(errorLed.pin, fileNode)
     }
 	
     for(const brick of app.bricks){
@@ -62,7 +62,7 @@ long `+brick.name+`LastDebounceTime = 0;
             compileActuator(brick,fileNode);
         }else if (isErrorLed(brick)){
             fileNode.append(`
-		pinMode(`+brick.outputPin+`, OUTPUT); // `+brick.name+` [ErrorLed]`)
+		pinMode(`+brick.pin+`, OUTPUT); // `+brick.name+` [ErrorLed]`)
         }
 	}
     if (screen) {
@@ -84,7 +84,7 @@ long `+brick.name+`LastDebounceTime = 0;
     // are evaluated (a bouncing button read twice could give HIGH then LOW).
     for(const sensor of readSensors(app)){
         fileNode.append(`
-			int `+sensor.name+`Value = digitalRead(`+sensor.inputPin+`);`)
+			int `+sensor.name+`Value = digitalRead(`+sensor.pin+`);`)
     }
     fileNode.append(`
 			switch(currentState){`,NL)
@@ -106,7 +106,7 @@ long `+brick.name+`LastDebounceTime = 0;
 
 	function compileActuator(actuator: Actuator, fileNode: CompositeGeneratorNode) {
         fileNode.append(`
-		pinMode(`+actuator.outputPin+`, OUTPUT); // `+actuator.name+` [Actuator]`)
+		pinMode(`+actuator.pin+`, OUTPUT); // `+actuator.name+` [Actuator]`)
     }
 
 	// BUS 1 of the shield, wired as LiquidCrystal(rs, rw, enable, d4, d5, d6, d7).
@@ -139,7 +139,7 @@ int lastState = -1;
 void stopActuators() {`)
 		for (const actuator of app.bricks.filter(isActuator)) {
 			fileNode.append(`
-	digitalWrite(`+actuator.outputPin+`, LOW); // `+actuator.name+` off`)
+	digitalWrite(`+actuator.pin+`, LOW); // `+actuator.name+` off`)
 		}
 		fileNode.append(`
 }
@@ -178,7 +178,7 @@ void blinkError(int code) {
 
 	function compileSensor(sensor:Sensor, fileNode: CompositeGeneratorNode) {
     	fileNode.append(`
-		pinMode(`+sensor.inputPin+`, INPUT); // `+sensor.name+` [Sensor]`)
+		pinMode(`+sensor.pin+`, INPUT); // `+sensor.name+` [Sensor]`)
 	}
 
     function compileState(state: NormalState, fileNode: CompositeGeneratorNode) {
@@ -195,8 +195,10 @@ void blinkError(int code) {
 	
 
 	function compileAction(action: Action, fileNode:CompositeGeneratorNode) {
-		fileNode.append(`
-					digitalWrite(`+action.actuator.ref?.outputPin+`,`+action.value.value+`);`)
+		if (isWriteAction(action)) {
+			fileNode.append(`
+					digitalWrite(`+action.actuator.ref?.pin+`,`+action.value+`);`)
+		}
 	}
 
 	/** Sensors read by a condition, in reading order (a sensor read twice appears twice). */
@@ -236,12 +238,12 @@ void blinkError(int code) {
 			return precedence(child) < min ? '('+code+')' : code
 		}
 		if (isSensorCondition(condition)) {
-			return condition.sensor.ref?.name+'Value == '+condition.value.value
+			return condition.sensor.ref?.name+'Value == '+condition.value
 		}
 		if (isNotCondition(condition)) {
 			const negated = condition.operand
 			if (isSensorCondition(negated)) {
-				return negated.sensor.ref?.name+'Value != '+negated.value.value
+				return negated.sensor.ref?.name+'Value != '+negated.value
 			}
 			// In C, ! binds tighter than == and !=, so its operand is always parenthesized.
 			return '!('+compileCondition(negated)+')'

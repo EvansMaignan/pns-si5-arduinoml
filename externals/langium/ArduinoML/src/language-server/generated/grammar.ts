@@ -34,7 +34,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "$type": "AtomType",
               "isRef": true,
               "refType": {
-                "$ref": "#/interfaces@7"
+                "$ref": "#/interfaces@8"
               },
               "isArray": false
             }
@@ -63,7 +63,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             {
               "$type": "AtomType",
               "refType": {
-                "$ref": "#/interfaces@7"
+                "$ref": "#/interfaces@8"
               },
               "isArray": true,
               "isRef": false
@@ -78,7 +78,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             {
               "$type": "AtomType",
               "refType": {
-                "$ref": "#/interfaces@8"
+                "$ref": "#/interfaces@9"
               },
               "isArray": true,
               "isRef": false
@@ -124,11 +124,11 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "isRef": false
             }
           ],
-          "name": "inputPin",
+          "name": "pin",
           "isOptional": false
         }
       ],
-      "name": "Sensor",
+      "name": "DigitalBrick",
       "superTypes": [
         {
           "$ref": "#/interfaces@1"
@@ -137,27 +137,29 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
     },
     {
       "$type": "Interface",
-      "attributes": [
-        {
-          "$type": "TypeAttribute",
-          "typeAlternatives": [
-            {
-              "$type": "AtomType",
-              "primitiveType": "number",
-              "isArray": false,
-              "isRef": false
-            }
-          ],
-          "name": "outputPin",
-          "isOptional": false
-        }
-      ],
-      "name": "Actuator",
+      "name": "Sensor",
       "superTypes": [
+        {
+          "$ref": "#/interfaces@2"
+        },
         {
           "$ref": "#/interfaces@1"
         }
-      ]
+      ],
+      "attributes": []
+    },
+    {
+      "$type": "Interface",
+      "name": "Actuator",
+      "superTypes": [
+        {
+          "$ref": "#/interfaces@2"
+        },
+        {
+          "$ref": "#/interfaces@1"
+        }
+      ],
+      "attributes": []
     },
     {
       "$type": "Interface",
@@ -185,27 +187,16 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
     },
     {
       "$type": "Interface",
-      "attributes": [
-        {
-          "$type": "TypeAttribute",
-          "typeAlternatives": [
-            {
-              "$type": "AtomType",
-              "primitiveType": "number",
-              "isArray": false,
-              "isRef": false
-            }
-          ],
-          "name": "outputPin",
-          "isOptional": false
-        }
-      ],
       "name": "ErrorLed",
       "superTypes": [
         {
+          "$ref": "#/interfaces@2"
+        },
+        {
           "$ref": "#/interfaces@1"
         }
-      ]
+      ],
+      "attributes": []
     },
     {
       "$type": "Interface",
@@ -230,7 +221,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "$type": "AtomType",
               "isRef": true,
               "refType": {
-                "$ref": "#/interfaces@4"
+                "$ref": "#/interfaces@5"
               },
               "isArray": false
             }
@@ -251,7 +242,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             {
               "$type": "AtomType",
               "refType": {
-                "$ref": "#/interfaces@9"
+                "$ref": "#/interfaces@10"
               },
               "isArray": true,
               "isRef": false
@@ -266,7 +257,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             {
               "$type": "AtomType",
               "refType": {
-                "$ref": "#/interfaces@10"
+                "$ref": "#/interfaces@12"
               },
               "isArray": true,
               "isRef": false
@@ -279,7 +270,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "name": "NormalState",
       "superTypes": [
         {
-          "$ref": "#/interfaces@6"
+          "$ref": "#/interfaces@7"
         }
       ]
     },
@@ -303,9 +294,15 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "name": "ErrorState",
       "superTypes": [
         {
-          "$ref": "#/interfaces@6"
+          "$ref": "#/interfaces@7"
         }
       ]
+    },
+    {
+      "$type": "Interface",
+      "name": "Action",
+      "attributes": [],
+      "superTypes": []
     },
     {
       "$type": "Interface",
@@ -317,7 +314,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "$type": "AtomType",
               "isRef": true,
               "refType": {
-                "$ref": "#/interfaces@3"
+                "$ref": "#/interfaces@4"
               },
               "isArray": false
             }
@@ -330,8 +327,18 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           "typeAlternatives": [
             {
               "$type": "AtomType",
-              "refType": {
-                "$ref": "#/interfaces@15"
+              "keywordType": {
+                "$type": "Keyword",
+                "value": "HIGH"
+              },
+              "isArray": false,
+              "isRef": false
+            },
+            {
+              "$type": "AtomType",
+              "keywordType": {
+                "$type": "Keyword",
+                "value": "LOW"
               },
               "isArray": false,
               "isRef": false
@@ -341,8 +348,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           "isOptional": false
         }
       ],
-      "name": "Action",
-      "superTypes": []
+      "name": "WriteAction",
+      "superTypes": [
+        {
+          "$ref": "#/interfaces@10"
+        }
+      ]
     },
     {
       "$type": "Interface",
@@ -369,7 +380,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "$type": "AtomType",
               "isRef": true,
               "refType": {
-                "$ref": "#/interfaces@6"
+                "$ref": "#/interfaces@7"
               },
               "isArray": false
             }
@@ -487,7 +498,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               "$type": "AtomType",
               "isRef": true,
               "refType": {
-                "$ref": "#/interfaces@2"
+                "$ref": "#/interfaces@3"
               },
               "isArray": false
             }
@@ -500,8 +511,18 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           "typeAlternatives": [
             {
               "$type": "AtomType",
-              "refType": {
-                "$ref": "#/interfaces@15"
+              "keywordType": {
+                "$type": "Keyword",
+                "value": "HIGH"
+              },
+              "isArray": false,
+              "isRef": false
+            },
+            {
+              "$type": "AtomType",
+              "keywordType": {
+                "$type": "Keyword",
+                "value": "LOW"
               },
               "isArray": false,
               "isRef": false
@@ -513,48 +534,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       ],
       "name": "SensorCondition",
       "superTypes": []
-    },
-    {
-      "$type": "Interface",
-      "attributes": [
-        {
-          "$type": "TypeAttribute",
-          "typeAlternatives": [
-            {
-              "$type": "AtomType",
-              "primitiveType": "string",
-              "isArray": false,
-              "isRef": false
-            }
-          ],
-          "name": "value",
-          "isOptional": false
-        }
-      ],
-      "name": "Signal",
-      "superTypes": []
     }
   ],
   "types": [
     {
       "$type": "Type",
       "typeAlternatives": [
-        {
-          "$type": "AtomType",
-          "refType": {
-            "$ref": "#/interfaces@11"
-          },
-          "isArray": false,
-          "isRef": false
-        },
-        {
-          "$type": "AtomType",
-          "refType": {
-            "$ref": "#/interfaces@12"
-          },
-          "isArray": false,
-          "isRef": false
-        },
         {
           "$type": "AtomType",
           "refType": {
@@ -567,6 +552,22 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           "$type": "AtomType",
           "refType": {
             "$ref": "#/interfaces@14"
+          },
+          "isArray": false,
+          "isRef": false
+        },
+        {
+          "$type": "AtomType",
+          "refType": {
+            "$ref": "#/interfaces@15"
+          },
+          "isArray": false,
+          "isRef": false
+        },
+        {
+          "$type": "AtomType",
+          "refType": {
+            "$ref": "#/interfaces@16"
           },
           "isArray": false,
           "isRef": false
@@ -597,7 +598,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -617,12 +618,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "CrossReference",
               "type": {
-                "$ref": "#/interfaces@7"
+                "$ref": "#/interfaces@8"
               },
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@19"
+                  "$ref": "#/rules@16"
                 },
                 "arguments": []
               },
@@ -747,7 +748,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "Actuator",
       "returnType": {
-        "$ref": "#/interfaces@3"
+        "$ref": "#/interfaces@4"
       },
       "definition": {
         "$type": "Group",
@@ -763,7 +764,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -774,12 +775,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           },
           {
             "$type": "Assignment",
-            "feature": "outputPin",
+            "feature": "pin",
             "operator": "=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -797,7 +798,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "ErrorLed",
       "returnType": {
-        "$ref": "#/interfaces@5"
+        "$ref": "#/interfaces@6"
       },
       "definition": {
         "$type": "Group",
@@ -813,7 +814,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -824,12 +825,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           },
           {
             "$type": "Assignment",
-            "feature": "outputPin",
+            "feature": "pin",
             "operator": "=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -847,7 +848,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "StateActuator",
       "returnType": {
-        "$ref": "#/interfaces@4"
+        "$ref": "#/interfaces@5"
       },
       "definition": {
         "$type": "Group",
@@ -863,7 +864,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -883,7 +884,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -901,7 +902,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "Sensor",
       "returnType": {
-        "$ref": "#/interfaces@2"
+        "$ref": "#/interfaces@3"
       },
       "definition": {
         "$type": "Group",
@@ -917,7 +918,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -928,12 +929,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
           },
           {
             "$type": "Assignment",
-            "feature": "inputPin",
+            "feature": "pin",
             "operator": "=",
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -951,7 +952,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "NormalState",
       "returnType": {
-        "$ref": "#/interfaces@7"
+        "$ref": "#/interfaces@8"
       },
       "definition": {
         "$type": "Group",
@@ -963,7 +964,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -982,12 +983,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
                 "terminal": {
                   "$type": "CrossReference",
                   "type": {
-                    "$ref": "#/interfaces@4"
+                    "$ref": "#/interfaces@5"
                   },
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@19"
+                      "$ref": "#/rules@16"
                     },
                     "arguments": []
                   },
@@ -1068,7 +1069,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "ErrorState",
       "returnType": {
-        "$ref": "#/interfaces@8"
+        "$ref": "#/interfaces@9"
       },
       "definition": {
         "$type": "Group",
@@ -1080,7 +1081,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@19"
+                "$ref": "#/rules@16"
               },
               "arguments": []
             }
@@ -1096,7 +1097,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "RuleCall",
               "rule": {
-                "$ref": "#/rules@20"
+                "$ref": "#/rules@17"
               },
               "arguments": []
             }
@@ -1115,12 +1116,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
                 "terminal": {
                   "$type": "CrossReference",
                   "type": {
-                    "$ref": "#/interfaces@4"
+                    "$ref": "#/interfaces@5"
                   },
                   "terminal": {
                     "$type": "RuleCall",
                     "rule": {
-                      "$ref": "#/rules@19"
+                      "$ref": "#/rules@16"
                     },
                     "arguments": []
                   },
@@ -1141,9 +1142,9 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
     },
     {
       "$type": "ParserRule",
-      "name": "Action",
+      "name": "WriteAction",
       "returnType": {
-        "$ref": "#/interfaces@9"
+        "$ref": "#/interfaces@11"
       },
       "definition": {
         "$type": "Group",
@@ -1155,12 +1156,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "CrossReference",
               "type": {
-                "$ref": "#/interfaces@3"
+                "$ref": "#/interfaces@4"
               },
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@19"
+                  "$ref": "#/rules@16"
                 },
                 "arguments": []
               },
@@ -1176,11 +1177,17 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "feature": "value",
             "operator": "=",
             "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@15"
-              },
-              "arguments": []
+              "$type": "Alternatives",
+              "elements": [
+                {
+                  "$type": "Keyword",
+                  "value": "HIGH"
+                },
+                {
+                  "$type": "Keyword",
+                  "value": "LOW"
+                }
+              ]
             }
           }
         ]
@@ -1196,7 +1203,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "Transition",
       "returnType": {
-        "$ref": "#/interfaces@10"
+        "$ref": "#/interfaces@12"
       },
       "definition": {
         "$type": "Group",
@@ -1224,12 +1231,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "CrossReference",
               "type": {
-                "$ref": "#/interfaces@6"
+                "$ref": "#/interfaces@7"
               },
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@19"
+                  "$ref": "#/rules@16"
                 },
                 "arguments": []
               },
@@ -1287,7 +1294,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               {
                 "$type": "Action",
                 "type": {
-                  "$ref": "#/interfaces@11"
+                  "$ref": "#/interfaces@13"
                 },
                 "feature": "left",
                 "operator": "="
@@ -1342,7 +1349,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               {
                 "$type": "Action",
                 "type": {
-                  "$ref": "#/interfaces@12"
+                  "$ref": "#/interfaces@14"
                 },
                 "feature": "left",
                 "operator": "="
@@ -1390,7 +1397,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
               {
                 "$type": "Action",
                 "type": {
-                  "$ref": "#/interfaces@13"
+                  "$ref": "#/interfaces@15"
                 }
               },
               {
@@ -1476,7 +1483,7 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "$type": "ParserRule",
       "name": "SensorCondition",
       "returnType": {
-        "$ref": "#/interfaces@14"
+        "$ref": "#/interfaces@16"
       },
       "definition": {
         "$type": "Group",
@@ -1488,12 +1495,12 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "terminal": {
               "$type": "CrossReference",
               "type": {
-                "$ref": "#/interfaces@2"
+                "$ref": "#/interfaces@3"
               },
               "terminal": {
                 "$type": "RuleCall",
                 "rule": {
-                  "$ref": "#/rules@19"
+                  "$ref": "#/rules@16"
                 },
                 "arguments": []
               },
@@ -1509,11 +1516,17 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
             "feature": "value",
             "operator": "=",
             "terminal": {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@15"
-              },
-              "arguments": []
+              "$type": "Alternatives",
+              "elements": [
+                {
+                  "$type": "Keyword",
+                  "value": "HIGH"
+                },
+                {
+                  "$type": "Keyword",
+                  "value": "LOW"
+                }
+              ]
             }
           }
         ]
@@ -1524,69 +1537,6 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
       "hiddenTokens": [],
       "parameters": [],
       "wildcard": false
-    },
-    {
-      "$type": "ParserRule",
-      "name": "Signal",
-      "returnType": {
-        "$ref": "#/interfaces@15"
-      },
-      "definition": {
-        "$type": "Assignment",
-        "feature": "value",
-        "operator": "=",
-        "terminal": {
-          "$type": "Alternatives",
-          "elements": [
-            {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@16"
-              },
-              "arguments": []
-            },
-            {
-              "$type": "RuleCall",
-              "rule": {
-                "$ref": "#/rules@17"
-              },
-              "arguments": []
-            }
-          ]
-        }
-      },
-      "definesHiddenTokens": false,
-      "entry": false,
-      "fragment": false,
-      "hiddenTokens": [],
-      "parameters": [],
-      "wildcard": false
-    },
-    {
-      "$type": "TerminalRule",
-      "name": "HIGH",
-      "definition": {
-        "$type": "CharacterRange",
-        "left": {
-          "$type": "Keyword",
-          "value": "HIGH"
-        }
-      },
-      "fragment": false,
-      "hidden": false
-    },
-    {
-      "$type": "TerminalRule",
-      "name": "LOW",
-      "definition": {
-        "$type": "CharacterRange",
-        "left": {
-          "$type": "Keyword",
-          "value": "LOW"
-        }
-      },
-      "fragment": false,
-      "hidden": false
     },
     {
       "$type": "TerminalRule",
