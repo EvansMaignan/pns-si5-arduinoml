@@ -1,5 +1,5 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isScreen, isSensorCondition, isText, NormalState, Print } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isBrickValue, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isPrint, isScreen, isSensorCondition, isText, isWriteAction, NormalState, Print } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 // Size of the LCD screen.
@@ -66,7 +66,8 @@ export function registerValidationChecks(services: ArduinoMlServices) {
     const validator = services.validation.ArduinoMlValidator;
     const checks: ValidationChecks<ArduinoMlAstType> = {
         App: [validator.checkNothing, validator.checkScreens, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
-        NormalState: validator.checkConditions
+        NormalState: [validator.checkConditions, validator.checkActions],
+        Print: validator.checkPrint
     };
     registry.register(checks, validator);
 }
@@ -85,7 +86,7 @@ export class ArduinoMlValidator {
         }
     }
 
-    // One screen at most, on a supported bus.
+    // One screen at most, on a supported bus, and written by some state.
     checkScreens(app: App, accept: ValidationAcceptor): void {
         const screens = app.bricks.filter(isScreen);
         for (const screen of screens.slice(1)) {
@@ -95,6 +96,46 @@ export class ArduinoMlValidator {
             if (!(screen.bus in BUS_PINS)) {
                 accept('error', `Only BUS ${Object.keys(BUS_PINS).join(', ')} is supported.`, { node: screen, property: 'bus' });
             }
+            if (!app.states.some(state => state.actions.some(action => isPrint(action) && action.screen.ref === screen))) {
+                accept('warning', `Screen '${screen.name}' is written by no state: it stays blank.`, { node: screen, property: 'name' });
+            }
+        }
+    }
+
+    // A message must fit on its line, and only show the value of a sensor or
+    // an actuator: the ErrorLed is only lit in an error state, where the
+    // screen is blank, so in a message it would always read LOW.
+    checkPrint(print: Print, accept: ValidationAcceptor): void {
+        if (print.line !== undefined && (print.line < 1 || print.line > LCD_LINES)) {
+            accept('error', `The screen has lines 1 to ${LCD_LINES}.`, { node: print, property: 'line' });
+        }
+        const width = messageWidth(print);
+        if (width > LCD_COLUMNS) {
+            accept('error', `This message takes ${width} columns, the screen has ${LCD_COLUMNS} (each brick value takes ${VALUE_WIDTH}).`, { node: print, property: 'parts' });
+        }
+        for (const part of print.parts) {
+            if (isBrickValue(part) && isErrorLed(part.brick.ref)) {
+                accept('error', `'${part.brick.ref.name}' is the error LED: only a sensor or an actuator can be shown.`, { node: part, property: 'brick' });
+            }
+        }
+    }
+
+    // Within one state, each actuator gets one value and each line of the
+    // screen one message: a second one would overwrite the first on every tick.
+    checkActions(state: NormalState, accept: ValidationAcceptor): void {
+        const targets = new Set<string>();
+        for (const action of state.actions) {
+            const target = isWriteAction(action) ? action.actuator.ref?.name
+                : isPrint(action) ? `${action.screen.ref?.name} line ${action.line ?? 1}` : undefined;
+            if (target === undefined) {
+                continue;
+            }
+            if (targets.has(target)) {
+                accept('error', isWriteAction(action)
+                    ? `'${target}' is already set in this state.`
+                    : `'${target}' is already written in this state.`, { node: action });
+            }
+            targets.add(target);
         }
     }
 

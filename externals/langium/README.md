@@ -118,6 +118,19 @@ lcd.print("            ");
 - The screen is wired on BUS 1 as `LiquidCrystal(2, 3, 4, 5, 6, 7, 8)` and its pins D2 to D9 are reserved.
 - When an error is entered, the screen is cleared once and stays blank: the error is shown by the LED only.
 
+### Validation
+
+| Check | Level |
+|---|---|
+| Message wider than 16 columns (texts + 4 per value) | error |
+| `line` other than 1 or 2 | error |
+| Two messages on the same line, or two values for the same actuator, in one state | error |
+| Value of the `ErrorLed` (always `LOW` outside an error) | error |
+| Value of the screen itself | error (the linker only accepts a sensor, an actuator or the `ErrorLed`) |
+| More than one screen, or a bus other than BUS 1 | error |
+| Brick on a pin of the screen bus (D2 to D9) | error |
+| Screen that no state writes on | warning |
+
 ## Transition conditions
 
 A transition fires when its condition holds. A condition combines sensor reads with `or`, `and`, `not` and parentheses:
