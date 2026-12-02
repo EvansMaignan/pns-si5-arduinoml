@@ -669,6 +669,30 @@ export const ArduinoMlGrammar = (): Grammar => loadedArduinoMlGrammar ?? (loaded
         }
       ],
       "name": "Condition"
+    },
+    {
+      "$type": "Type",
+      "typeAlternatives": [
+        {
+          "$type": "AtomType",
+          "keywordType": {
+            "$type": "Keyword",
+            "value": "HIGH"
+          },
+          "isArray": false,
+          "isRef": false
+        },
+        {
+          "$type": "AtomType",
+          "keywordType": {
+            "$type": "Keyword",
+            "value": "LOW"
+          },
+          "isArray": false,
+          "isRef": false
+        }
+      ],
+      "name": "SIGNAL"
     }
   ],
   "rules": [

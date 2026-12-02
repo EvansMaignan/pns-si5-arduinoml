@@ -24,7 +24,10 @@ The SVG requires Graphviz (`brew install graphviz`). Without it, only the Markdo
 
 ## Reading the diagram
 
-- Filled diamond: containment. Collection fields hold the children of an element (`App` contains its `Brick`s and `State`s, a `State` its `Action`s and `Transition`s).
-- Plain arrow: reference to an element defined elsewhere. Single fields that point to a model class (`App.initial`, `Transition.next`, `Action.actuator`, `Condition.sensor`).
-- Hollow triangle: generalization (`Actuator`/`Sensor` are `Brick`s, `SignalTransition` is a `Transition`); dashed: interface realization (`NamedElement`).
+- Filled diamond: containment. Collection fields hold the children of an element (`App` contains its `Brick`s and states, a `NormalState` its `Action`s and `Transition`s). A single field that points to an unnamed element holds it too (`Transition.condition`, `AndCondition.left`).
+- Plain arrow: reference to a named element defined elsewhere (`App.initial`, `Transition.next`, `WriteAction.actuator`, `SensorCondition.sensor`).
+- Hollow triangle: generalization (`Actuator`, `Sensor` and `ErrorLed` are `DigitalBrick`s, which are `Brick`s).
 - Fields typed by an enumeration (`SIGNAL`) are shown as attributes.
+- Interfaces (`NamedElement`) are left out: they only give the accessors a Java class needs.
+
+The diagram follows the same conventions as the one of the Langium grammar (`externals/langium/uml`), and the two Mermaid diagrams are identical: see the README there for the conventions and the command that compares them.
