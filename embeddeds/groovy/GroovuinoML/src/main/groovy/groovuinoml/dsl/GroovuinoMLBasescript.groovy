@@ -1,11 +1,16 @@
 package main.groovy.groovuinoml.dsl
 
 import io.github.mosser.arduinoml.kernel.behavioral.Action
+import io.github.mosser.arduinoml.kernel.behavioral.BrickValue
 import io.github.mosser.arduinoml.kernel.behavioral.NormalState
+import io.github.mosser.arduinoml.kernel.behavioral.Print
 import io.github.mosser.arduinoml.kernel.behavioral.SensorCondition
 import io.github.mosser.arduinoml.kernel.behavioral.State
+import io.github.mosser.arduinoml.kernel.behavioral.Text
 import io.github.mosser.arduinoml.kernel.behavioral.WriteAction
 import io.github.mosser.arduinoml.kernel.structural.Actuator
+import io.github.mosser.arduinoml.kernel.structural.DigitalBrick
+import io.github.mosser.arduinoml.kernel.structural.Screen
 import io.github.mosser.arduinoml.kernel.structural.Sensor
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL
 
@@ -31,20 +36,39 @@ abstract class GroovuinoMLBasescript extends Script {
 		[code: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createErrorState(name, n) }]
 	}
 
-	// state "name" means actuator becomes signal [and actuator becomes signal]*n
+	// screen "name" bus n
+	def screen(String name) {
+		[bus: { n -> ((GroovuinoMLBinding)this.getBinding()).getGroovuinoMLModel().createScreen(name, n) }]
+	}
+
+	// state "name" means action [and action]*n, where an action is
+	//   actuator becomes signal
+	//   screen [line n] shows part, part...   (a part is a "text" or a brick, shown by its value)
 	def state(String name) {
 		List<Action> actions = new ArrayList<Action>()
 		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createState(name, actions)
 		// recursive closure to allow multiple and statements
 		def closure
-		closure = { actuator -> 
+		closure = { brick ->
+			def target = brick instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(brick) : brick
+			def print = { int line, Object[] parts ->
+				Print print = new Print()
+				print.setScreen((Screen) target)
+				print.setLine(line)
+				// a quoted text is shown as is, a brick by its value
+				parts.each { part -> print.getParts().add(part instanceof CharSequence ? new Text(part.toString()) : new BrickValue((DigitalBrick) part)) }
+				actions.add(print)
+				[and: closure]
+			}
 			[becomes: { signal ->
 				WriteAction action = new WriteAction()
-				action.setActuator(actuator instanceof String ? (Actuator)((GroovuinoMLBinding)this.getBinding()).getVariable(actuator) : (Actuator)actuator)
+				action.setActuator((Actuator) target)
 				action.setValue(signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal)
 				actions.add(action)
 				[and: closure]
-			}]
+			},
+			shows: { Object[] parts -> print(1, parts) },
+			line: { n -> [shows: { Object[] parts -> print(n, parts) }] }]
 		}
 		[means: closure]
 	}

@@ -5,6 +5,7 @@ import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.structural.*;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -28,6 +29,13 @@ public class ToWiring extends Visitor<StringBuffer> {
 	public void visit(App app) {
 		//first pass, create global vars
 		context.put("pass", PASS.ONE);
+		// The screen, if any: the states blank the lines they do not write, the errors clear it.
+		context.remove("screen");
+		for (Brick brick : app.getBricks()) {
+			if (brick instanceof Screen) {
+				context.put("screen", brick);
+			}
+		}
 		w("// Wiring code generated from an ArduinoML model\n");
 		w(String.format("// Application name: %s\n", app.getName())+"\n");
 
@@ -105,6 +113,74 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 	}
 
+	// BUS 1 of the shield, wired as LiquidCrystal(rs, rw, enable, d4, d5, d6, d7).
+	private static final String BUS_1_PINS = "2, 3, 4, 5, 6, 7, 8";
+
+	@Override
+	public void visit(Screen screen) {
+		if(context.get("pass") == PASS.ONE) {
+			w("\n#include <LiquidCrystal.h>\n");
+			w(String.format("LiquidCrystal %s(%s); // BUS %d\n", screen.getName(), BUS_1_PINS, screen.getBus()));
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			w(String.format("  %s.begin(%d, %d); // %s [Screen] on BUS %d\n", screen.getName(), Screen.COLUMNS, Screen.LINES, screen.getName(), screen.getBus()));
+		}
+	}
+
+	// The message is rewritten on every tick, without clear(): writing the same
+	// characters again does not flicker, and the brick values stay up to date.
+	// Spaces fill the rest of the line, so a longer message written before
+	// leaves nothing behind. A value always takes 4 columns ("HIGH" or "LOW "),
+	// so the padding is known when the code is generated.
+	@Override
+	public void visit(Print print) {
+		if(context.get("pass") == PASS.ONE) {
+			return;
+		}
+		if(context.get("pass") == PASS.TWO) {
+			String screen = print.getScreen().getName();
+			w(String.format("\t\t\t%s.setCursor(0, %d);\n", screen, print.getLine() - 1));
+			for (MessagePart part : print.getParts()) {
+				w(String.format("\t\t\t%s.print(%s);\n", screen, part(part)));
+			}
+			int padding = Screen.COLUMNS - print.width();
+			if (padding > 0) {
+				w(String.format("\t\t\t%s.print(\"%s\");\n", screen, spaces(padding)));
+			}
+		}
+	}
+
+	// A brick is read with digitalRead. For an actuator it reads the output
+	// pin back: on an Uno (AVR), it gives the level last written.
+	private static String part(MessagePart part) {
+		if (part instanceof Text) {
+			return "\"" + ((Text) part).getValue().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+		}
+		return String.format("digitalRead(%d) == HIGH ? \"HIGH\" : \"LOW \"", ((BrickValue) part).getBrick().getPin());
+	}
+
+	// A line that the state does not write is blanked: it would otherwise keep
+	// the message of the previous state.
+	private void blankLines(NormalState state, Screen screen) {
+		Set<Integer> written = new HashSet<Integer>();
+		for (Action action : state.getActions()) {
+			if (action instanceof Print) {
+				written.add(((Print) action).getLine());
+			}
+		}
+		for (int line = 1; line <= Screen.LINES; line++) {
+			if (!written.contains(line)) {
+				w(String.format("\t\t\t%s.setCursor(0, %d);\n", screen.getName(), line - 1));
+				w(String.format("\t\t\t%s.print(\"%s\");\n", screen.getName(), spaces(Screen.COLUMNS)));
+			}
+		}
+	}
+
+	private static String spaces(int count) {
+		return new String(new char[count]).replace('\0', ' ');
+	}
+
 	// A blocked system should not keep a buzzer ringing: every actuator is
 	// switched off in an error state.
 	private void stopActuators(App app) {
@@ -140,6 +216,10 @@ public class ToWiring extends Visitor<StringBuffer> {
 			w("\t\tcase " + state.getName() + ":\n");
 			for (Action action : state.getActions()) {
 				action.accept(this);
+			}
+			Screen screen = (Screen) context.get("screen");
+			if (screen != null) {
+				blankLines(state, screen);
 			}
 
 			// Refresh the bounce guard of every sensor read in this state, once, before the tests.
@@ -180,6 +260,12 @@ public class ToWiring extends Visitor<StringBuffer> {
 				w(String.format("\t\t\t\t%sLastDebounceTime = millis();\n", sensor.getName()));
 			}
 			w("\t\t\t\tcurrentState = " + transition.getNext().getName() + ";\n");
+			// An error is shown by the LED only: the screen is cleared once, when
+			// the error is entered, so that no message of the last state stays on it.
+			Screen screen = (Screen) context.get("screen");
+			if (screen != null && transition.getNext() instanceof ErrorState) {
+				w("\t\t\t\t" + screen.getName() + ".clear();\n");
+			}
 			w("\t\t\t}\n");
 			return;
 		}
