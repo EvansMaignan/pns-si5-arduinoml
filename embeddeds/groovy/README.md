@@ -80,3 +80,67 @@ export "Switch!"
   * Then, to run the Switch example:
     * `java -jar target\dsl-groovy-1.0-jar-with-dependencies.jar scripts\Switch.groovy`
   * ... it is also possible to use the .bat files build.bat and run.bat (Windows)
+
+# Our version: exception throwing and screen messages
+
+The scenarios of the subject and of our extension are in `scenarios`, with the generated sketches in `scenarios/generated`. The language is the same as the Langium one (`externals/langium`): same abstract syntax (the JVM kernel), same generated code, same checks except the truth table. Its UML diagram is in `uml` and is identical to the Langium one.
+
+## Syntax
+
+```Groovy
+actuator "led" pin 11
+errorLed "red" pin 13
+screen "lcd" bus 1
+sensor "door1" pin 10
+sensor "door2" pin 12
+
+state "closed" means led becomes low and lcd shows "D1 ", door1, " D2 ", door2
+state "open" means led becomes high and lcd line 2 shows "LED ", led
+error "doubleDoor" code 3
+
+initial closed
+
+from closed to doubleDoor when door1 becomes high and door2 becomes high
+from closed to open when door1 becomes high and door2 becomes low or door1 becomes low and door2 becomes high
+from open to closed when door1 becomes low and door2 becomes low
+
+export "DoubleDoor"
+```
+
+- **Conditions**: `and` binds tighter than `or`, so `a and b or c and d` reads `(a and b) or (c and d)`, as in the Langium DSL. There is no `not` and no parentheses: `becomes low` is the negation of `becomes high`, and any condition can be written as an `or` of `and`s. The abstract syntax is the same tree (`OrCondition`, `AndCondition`, `SensorCondition`); only the concrete syntax is smaller.
+- **Errors**: `error "name" code n` declares a sink state. Once a transition leads to it, every actuator is switched off and the `errorLed` blinks the code (3 blinks for code 3), pauses 1 s, and starts again, forever. The error is shown by the LED only.
+- **Screen**: `lcd shows part, part...` writes a message on line 1, `lcd line 2 shows ...` on line 2. A quoted text is shown as is, a brick name by its value (`HIGH` or `LOW`). The messages are written again on every tick, the rest of the line is filled with spaces, and a line that the state does not write is blanked. When an error is entered, the screen is cleared.
+- **Time**: the timed transitions of the original GroovuinoML (`from on to off after 800`) are removed: their generated code did not compile, and they are not part of our extension.
+
+## Validation
+
+`export` checks the model before generating the sketch. Every error is listed and no sketch is written; warnings are printed and the sketch is still generated.
+
+| Check | Level |
+|---|---|
+| No state, no initial state, a state without action or without transition | error |
+| Two bricks on the same pin, or a brick on a pin of the screen bus (D2 to D9) | error |
+| More than one screen, a bus other than BUS 1, more than one error LED | error |
+| Error states without an error LED | error |
+| Error code below 1, or used twice | error |
+| Two values for the same actuator, or two messages on the same line, in one state | error |
+| Message wider than 16 columns (texts + 4 per value), line other than 1 or 2 | error |
+| Value of the error LED in a message | error |
+| A brick used for the wrong role (`lcd becomes high`, `led shows "x"`) | error, when the script runs |
+| Error code above 9, error state never reached, error LED without error state, screen never written | warning |
+
+The truth table of the Langium validator (conditions that can never be true, transitions hidden by an earlier one) is not ported.
+
+## Differences in the generated code
+
+- A sensor is read with `digitalRead` in each condition and each message, where the Langium sketch reads every sensor once per tick. Both behave the same as long as a pin does not change between two reads of the same tick.
+
+## Build and run
+
+With JDK 8, from `embeddeds/groovy`:
+
+```bash
+(cd ../../kernels/jvm && mvn -q clean install)
+(cd GroovuinoML && mvn -q clean compile assembly:single)
+java -jar GroovuinoML/target/dsl-groovy-1.0-jar-with-dependencies.jar scenarios/DoubleDoorError.groovy > scenarios/generated/DoubleDoorError.ino
+```
