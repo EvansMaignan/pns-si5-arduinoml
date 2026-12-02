@@ -21,6 +21,8 @@ classDiagram
         <<abstract>>
         +String name
     }
+    class BrickValue {
+    }
     class Condition {
         <<abstract>>
     }
@@ -33,6 +35,9 @@ classDiagram
     class ErrorState {
         +int code
     }
+    class MessagePart {
+        <<abstract>>
+    }
     class NamedElement {
         <<interface>>
     }
@@ -42,10 +47,16 @@ classDiagram
     }
     class OrCondition {
     }
+    class Print {
+        +int line
+    }
     class SIGNAL {
         <<enumeration>>
         HIGH
         LOW
+    }
+    class Screen {
+        +int bus
     }
     class Sensor {
     }
@@ -56,6 +67,9 @@ classDiagram
         <<abstract>>
         +String name
     }
+    class Text {
+        +String value
+    }
     class Transition {
     }
     class WriteAction {
@@ -63,14 +77,18 @@ classDiagram
     }
     DigitalBrick <|-- Actuator
     Condition <|-- AndCondition
+    MessagePart <|-- BrickValue
     Brick <|-- DigitalBrick
     DigitalBrick <|-- ErrorLed
     State <|-- ErrorState
     State <|-- NormalState
     Condition <|-- NotCondition
     Condition <|-- OrCondition
+    Action <|-- Print
+    Brick <|-- Screen
     DigitalBrick <|-- Sensor
     Condition <|-- SensorCondition
+    MessagePart <|-- Text
     Action <|-- WriteAction
     NamedElement <|.. App
     NamedElement <|.. Brick
@@ -81,11 +99,14 @@ classDiagram
     App *--> "0..*" NormalState : states
     App *--> "0..*" ErrorState : errorStates
     App --> "1" NormalState : initial
+    BrickValue --> "1" DigitalBrick : brick
     NormalState *--> "0..*" Action : actions
     NormalState *--> "0..*" Transition : transitions
     NotCondition --> "1" Condition : operand
     OrCondition --> "1" Condition : left
     OrCondition --> "1" Condition : right
+    Print --> "1" Screen : screen
+    Print *--> "0..*" MessagePart : parts
     SensorCondition --> "1" Sensor : sensor
     Transition --> "1" Condition : condition
     Transition --> "1" State : next

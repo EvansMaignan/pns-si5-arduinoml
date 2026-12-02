@@ -11,6 +11,7 @@ import io.github.mosser.arduinoml.kernel.structural.Actuator;
 import io.github.mosser.arduinoml.kernel.structural.Brick;
 import io.github.mosser.arduinoml.kernel.structural.ErrorLed;
 import io.github.mosser.arduinoml.kernel.structural.SIGNAL;
+import io.github.mosser.arduinoml.kernel.structural.Screen;
 import io.github.mosser.arduinoml.kernel.structural.Sensor;
 
 public class GroovuinoMLModel {
@@ -51,6 +52,14 @@ public class GroovuinoMLModel {
 		errorLed.setPin(pinNumber);
 		this.bricks.add(errorLed);
 		this.binding.setVariable(name, errorLed);
+	}
+
+	public void createScreen(String name, Integer bus) {
+		Screen screen = new Screen();
+		screen.setName(name);
+		screen.setBus(bus);
+		this.bricks.add(screen);
+		this.binding.setVariable(name, screen);
 	}
 
 	public void createErrorState(String name, Integer code) {

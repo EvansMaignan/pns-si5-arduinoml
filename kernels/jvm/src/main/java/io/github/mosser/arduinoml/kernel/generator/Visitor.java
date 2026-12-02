@@ -15,10 +15,12 @@ public abstract class Visitor<T> {
 	public abstract void visit(ErrorState state);
 	public abstract void visit(Transition transition);
 	public abstract void visit(WriteAction action);
+	public abstract void visit(Print print);
 
 	public abstract void visit(Actuator actuator);
 	public abstract void visit(Sensor sensor);
 	public abstract void visit(ErrorLed errorLed);
+	public abstract void visit(Screen screen);
 
 
 	/***********************
