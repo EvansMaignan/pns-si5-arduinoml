@@ -85,7 +85,7 @@ abstract class GroovuinoMLBasescript extends Script {
 
 	// initial state
 	def initial(state) {
-		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState(state instanceof String ? (NormalState)((GroovuinoMLBinding)this.getBinding()).getVariable(state) : (NormalState)state)
+		((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().setInitialState((NormalState) expect(state instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(state) : state, NormalState, "a normal state", "can be the initial state"))
 	}
 	
 	// from state1 to state2 when sensor becomes signal [(and | or) sensor becomes signal]*n
@@ -94,8 +94,8 @@ abstract class GroovuinoMLBasescript extends Script {
 		[to: { state2 -> 
 			[when: { sensor ->
 				def transition = ((GroovuinoMLBinding) this.getBinding()).getGroovuinoMLModel().createTransition(
-					state1 instanceof String ? (NormalState)((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : (NormalState)state1, 
-					state2 instanceof String ? (State)((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : (State)state2)
+					(NormalState) expect(state1 instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(state1) : state1, NormalState, "a normal state", "has transitions"),
+					(State) expect(state2 instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(state2) : state2, State, "a state", "can follow a transition"))
 				// the condition in disjunctive form: a list of conjunctions of sensor reads.
 				// The tree is rebuilt after each read, so it is complete wherever the chain stops.
 				List<List<SensorCondition>> conjunctions = [[]]
@@ -103,7 +103,7 @@ abstract class GroovuinoMLBasescript extends Script {
 				read = { reader ->
 					[becomes: { signal ->
 						conjunctions.last().add(new SensorCondition(
-							reader instanceof String ? (Sensor)((GroovuinoMLBinding)this.getBinding()).getVariable(reader) : (Sensor)reader,
+							(Sensor) expect(reader instanceof String ? ((GroovuinoMLBinding)this.getBinding()).getVariable(reader) : reader, Sensor, "a sensor", "is read in a condition"),
 							signal instanceof String ? (SIGNAL)((GroovuinoMLBinding)this.getBinding()).getVariable(signal) : (SIGNAL)signal))
 						transition.setCondition(GroovuinoMLModel.disjunction(conjunctions))
 						[and: read, or: { other -> conjunctions.add([]); read(other) }]

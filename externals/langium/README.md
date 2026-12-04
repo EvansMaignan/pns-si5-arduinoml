@@ -125,6 +125,7 @@ lcd.print("            ");
 | Check | Level |
 |---|---|
 | Message wider than 16 columns (texts + 4 per value) | error |
+| Text with a character outside printable ASCII (accents): the LCD cannot show it | error |
 | `line` other than 1 or 2 | error |
 | Two messages on the same line, or two values for the same actuator, in one state | error |
 | Value of the `ErrorLed` (always `LOW` outside an error) | error |

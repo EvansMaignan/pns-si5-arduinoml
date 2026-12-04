@@ -126,14 +126,16 @@ export "DoubleDoor"
 | Two values for the same actuator, or two messages on the same line, in one state | error |
 | Message wider than 16 columns (texts + 4 per value), line other than 1 or 2 | error |
 | Value of the error LED in a message | error |
-| A brick used for the wrong role (`lcd becomes high`, `led shows "x"`) | error, when the script runs |
+| Text with a character outside printable ASCII (accents): the LCD cannot show it | error |
+| A brick or state used for the wrong role (`lcd becomes high`, `led shows "x"`, an error state in `initial` or `from`) | error, when the script runs |
+| A name declared twice, or never declared | error, when the script runs |
 | Error code above 9, error state never reached, error LED without error state, screen never written | warning |
 
 The truth table of the Langium validator (conditions that can never be true, transitions hidden by an earlier one) is not ported.
 
-## Differences in the generated code
+## Generated code
 
-- A sensor is read with `digitalRead` in each condition and each message, where the Langium sketch reads every sensor once per tick. Both behave the same as long as a pin does not change between two reads of the same tick.
+- Each sensor used by a transition or shown on the screen is read once at the start of `loop()` (`int door1Value = digitalRead(10);`), as in the Langium sketch: every condition sees the same value, even if the pin changes while they are tested.
 
 ## Build and run
 

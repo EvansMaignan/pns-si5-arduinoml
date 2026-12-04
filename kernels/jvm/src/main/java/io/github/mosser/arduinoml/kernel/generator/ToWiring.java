@@ -69,8 +69,15 @@ public class ToWiring extends Visitor<StringBuffer> {
 		}
 		w("}\n");
 
-		w("\nvoid loop() {\n" +
-			"\tswitch(currentState){\n");
+		w("\nvoid loop() {\n");
+		// Each sensor is read once per tick, before the conditions are tested:
+		// every condition sees the same value, even when a pin changes while they
+		// are evaluated (a bouncing button read twice could give HIGH then LOW).
+		// A sensor shown on the screen is read the same way.
+		for (Sensor sensor : readSensors(app)) {
+			w(String.format("\tint %sValue = digitalRead(%d);\n", sensor.getName(), sensor.getPin()));
+		}
+		w("\tswitch(currentState){\n");
 		for(State state: states){
 			state.accept(this);
 		}
@@ -157,7 +164,43 @@ public class ToWiring extends Visitor<StringBuffer> {
 		if (part instanceof Text) {
 			return "\"" + ((Text) part).getValue().replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
 		}
-		return String.format("digitalRead(%d) == HIGH ? \"HIGH\" : \"LOW \"", ((BrickValue) part).getBrick().getPin());
+		return String.format("%s == HIGH ? \"HIGH\" : \"LOW \"", value(((BrickValue) part).getBrick()));
+	}
+
+	// A sensor is read once per tick (see loop()), an actuator when it is shown.
+	private static String value(Brick brick) {
+		return brick instanceof Sensor ? brick.getName() + "Value" : String.format("digitalRead(%d)", ((DigitalBrick) brick).getPin());
+	}
+
+	/** Sensors read by at least one transition or shown on the screen, in declaration order. */
+	private static List<Sensor> readSensors(App app) {
+		Set<Brick> read = new HashSet<Brick>(sensorsOf(allTransitions(app)));
+		for (NormalState state : app.getStates()) {
+			for (Action action : state.getActions()) {
+				if (action instanceof Print) {
+					for (MessagePart part : ((Print) action).getParts()) {
+						if (part instanceof BrickValue) {
+							read.add(((BrickValue) part).getBrick());
+						}
+					}
+				}
+			}
+		}
+		List<Sensor> sensors = new ArrayList<Sensor>();
+		for (Brick brick : app.getBricks()) {
+			if (brick instanceof Sensor && read.contains(brick)) {
+				sensors.add((Sensor) brick);
+			}
+		}
+		return sensors;
+	}
+
+	private static List<Transition> allTransitions(App app) {
+		List<Transition> transitions = new ArrayList<Transition>();
+		for (NormalState state : app.getStates()) {
+			transitions.addAll(state.getTransitions());
+		}
+		return transitions;
 	}
 
 	// A line that the state does not write is blanked: it would otherwise keep
@@ -306,13 +349,13 @@ public class ToWiring extends Visitor<StringBuffer> {
 	private static String condition(Condition condition) {
 		if (condition instanceof SensorCondition) {
 			SensorCondition read = (SensorCondition) condition;
-			return String.format("digitalRead(%d) == %s", read.getSensor().getPin(), read.getValue());
+			return String.format("%sValue == %s", read.getSensor().getName(), read.getValue());
 		}
 		if (condition instanceof NotCondition) {
 			Condition negated = ((NotCondition) condition).getOperand();
 			if (negated instanceof SensorCondition) {
 				SensorCondition read = (SensorCondition) negated;
-				return String.format("digitalRead(%d) != %s", read.getSensor().getPin(), read.getValue());
+				return String.format("%sValue != %s", read.getSensor().getName(), read.getValue());
 			}
 			// In C, ! binds tighter than == and !=, so its operand is always parenthesized.
 			return "!(" + condition(negated) + ")";

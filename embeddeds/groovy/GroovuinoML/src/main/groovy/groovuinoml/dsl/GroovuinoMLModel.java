@@ -29,13 +29,22 @@ public class GroovuinoMLModel {
 		this.errorStates = new ArrayList<ErrorState>();
 		this.binding = binding;
 	}
-	
+
+	// A second element with the same name would replace the first one in the
+	// script, and the error would show up later, far from its cause.
+	private void declare(String name, Object element) {
+		if (this.binding.hasVariable(name)) {
+			throw new InvalidModelException(Collections.singletonList("'" + name + "' is already used: each name can be declared once."));
+		}
+		this.binding.setVariable(name, element);
+	}
+
 	public void createSensor(String name, Integer pinNumber) {
 		Sensor sensor = new Sensor();
 		sensor.setName(name);
 		sensor.setPin(pinNumber);
 		this.bricks.add(sensor);
-		this.binding.setVariable(name, sensor);
+		declare(name, sensor);
 //		System.out.println("> sensor " + name + " on pin " + pinNumber);
 	}
 	
@@ -44,7 +53,7 @@ public class GroovuinoMLModel {
 		actuator.setName(name);
 		actuator.setPin(pinNumber);
 		this.bricks.add(actuator);
-		this.binding.setVariable(name, actuator);
+		declare(name, actuator);
 	}
 	
 	public void createErrorLed(String name, Integer pinNumber) {
@@ -52,7 +61,7 @@ public class GroovuinoMLModel {
 		errorLed.setName(name);
 		errorLed.setPin(pinNumber);
 		this.bricks.add(errorLed);
-		this.binding.setVariable(name, errorLed);
+		declare(name, errorLed);
 	}
 
 	public void createScreen(String name, Integer bus) {
@@ -60,7 +69,7 @@ public class GroovuinoMLModel {
 		screen.setName(name);
 		screen.setBus(bus);
 		this.bricks.add(screen);
-		this.binding.setVariable(name, screen);
+		declare(name, screen);
 	}
 
 	public void createErrorState(String name, Integer code) {
@@ -68,7 +77,7 @@ public class GroovuinoMLModel {
 		state.setName(name);
 		state.setCode(code);
 		this.errorStates.add(state);
-		this.binding.setVariable(name, state);
+		declare(name, state);
 	}
 
 	public void createState(String name, List<Action> actions) {
@@ -76,7 +85,7 @@ public class GroovuinoMLModel {
 		state.setName(name);
 		state.setActions(actions);
 		this.states.add(state);
-		this.binding.setVariable(name, state);
+		declare(name, state);
 	}
 	
 	public Transition createTransition(NormalState from, State to) {
@@ -213,6 +222,10 @@ public class GroovuinoMLModel {
 					}
 					// The ErrorLed is only lit in an error state, where the screen is blank.
 					for (MessagePart part : print.getParts()) {
+						// The LCD only has ASCII glyphs, and an accent takes 2 bytes in the sketch.
+						if (part instanceof Text && !((Text) part).getValue().matches("[\\x20-\\x7E]*")) {
+							errors.add(where + "a message can only use printable ASCII characters (no accent): the screen cannot show the others.");
+						}
 						if (part instanceof BrickValue && ((BrickValue) part).getBrick() instanceof ErrorLed) {
 							errors.add(where + "'" + ((BrickValue) part).getBrick().getName() + "' is the error LED: only a sensor or an actuator can be shown.");
 						}

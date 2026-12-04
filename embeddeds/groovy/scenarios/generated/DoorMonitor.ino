@@ -38,14 +38,16 @@ void setup(){
 }
 
 void loop() {
+	int door1Value = digitalRead(10);
+	int door2Value = digitalRead(12);
 	switch(currentState){
 		case closed:
 			digitalWrite(11,LOW);
 			lcd.setCursor(0, 0);
 			lcd.print("D1 ");
-			lcd.print(digitalRead(10) == HIGH ? "HIGH" : "LOW ");
+			lcd.print(door1Value == HIGH ? "HIGH" : "LOW ");
 			lcd.print(" D2 ");
-			lcd.print(digitalRead(12) == HIGH ? "HIGH" : "LOW ");
+			lcd.print(door2Value == HIGH ? "HIGH" : "LOW ");
 			lcd.print(" ");
 			lcd.setCursor(0, 1);
 			lcd.print("LED ");
@@ -54,13 +56,13 @@ void loop() {
 			lcd.print(" ");
 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-			if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+			if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 				door1LastDebounceTime = millis();
 				door2LastDebounceTime = millis();
 				currentState = doubleDoor;
 				lcd.clear();
 			}
-			else if( (digitalRead(10) == HIGH && digitalRead(12) == LOW || digitalRead(10) == LOW && digitalRead(12) == HIGH) && door1BounceGuard && door2BounceGuard) {
+			else if( (door1Value == HIGH && door2Value == LOW || door1Value == LOW && door2Value == HIGH) && door1BounceGuard && door2BounceGuard) {
 				door1LastDebounceTime = millis();
 				door2LastDebounceTime = millis();
 				currentState = open;
@@ -70,9 +72,9 @@ void loop() {
 			digitalWrite(11,HIGH);
 			lcd.setCursor(0, 0);
 			lcd.print("D1 ");
-			lcd.print(digitalRead(10) == HIGH ? "HIGH" : "LOW ");
+			lcd.print(door1Value == HIGH ? "HIGH" : "LOW ");
 			lcd.print(" D2 ");
-			lcd.print(digitalRead(12) == HIGH ? "HIGH" : "LOW ");
+			lcd.print(door2Value == HIGH ? "HIGH" : "LOW ");
 			lcd.print(" ");
 			lcd.setCursor(0, 1);
 			lcd.print("LED ");
@@ -81,13 +83,13 @@ void loop() {
 			lcd.print("   ");
 			door1BounceGuard = millis() - door1LastDebounceTime > debounce;
 			door2BounceGuard = millis() - door2LastDebounceTime > debounce;
-			if( digitalRead(10) == HIGH && digitalRead(12) == HIGH && door1BounceGuard && door2BounceGuard) {
+			if( door1Value == HIGH && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
 				door1LastDebounceTime = millis();
 				door2LastDebounceTime = millis();
 				currentState = doubleDoor;
 				lcd.clear();
 			}
-			else if( digitalRead(10) == LOW && digitalRead(12) == LOW && door1BounceGuard && door2BounceGuard) {
+			else if( door1Value == LOW && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
 				door1LastDebounceTime = millis();
 				door2LastDebounceTime = millis();
 				currentState = closed;

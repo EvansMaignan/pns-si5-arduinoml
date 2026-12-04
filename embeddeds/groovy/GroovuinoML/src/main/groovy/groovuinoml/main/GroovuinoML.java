@@ -2,6 +2,8 @@ package main.groovy.groovuinoml.main;
 
 import java.io.File;
 
+import groovy.lang.MissingPropertyException;
+
 import main.groovy.groovuinoml.dsl.GroovuinoMLDSL;
 import main.groovy.groovuinoml.dsl.InvalidModelException;
 
@@ -24,6 +26,10 @@ public class GroovuinoML {
 				for (String error : e.getErrors()) {
 					System.err.println("error: " + error);
 				}
+				System.exit(1);
+			} catch (MissingPropertyException e) {
+				// A name used before (or without) being declared.
+				System.err.println("error: unknown name '" + e.getProperty() + "'");
 				System.exit(1);
 			}
 		} else {
