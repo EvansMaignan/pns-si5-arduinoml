@@ -4,6 +4,7 @@ import java.util.*;
 
 import groovy.lang.Binding;
 import io.github.mosser.arduinoml.kernel.App;
+import io.github.mosser.arduinoml.kernel.NamedElement;
 import io.github.mosser.arduinoml.kernel.behavioral.*;
 import io.github.mosser.arduinoml.kernel.generator.ToWiring;
 import io.github.mosser.arduinoml.kernel.generator.Visitor;
@@ -120,6 +121,21 @@ public class GroovuinoMLModel {
 	// Pins taken by each bus of the shield (the whole bus, from its datasheet).
 	private static final Map<Integer, List<Integer>> BUS_PINS = Collections.singletonMap(1, Arrays.asList(2, 3, 4, 5, 6, 7, 8, 9));
 
+	// Names the sketch already uses: an element with one of them would not compile.
+	// Same list as RESERVED in the Langium validator.
+	private static final Set<String> RESERVED = new HashSet<String>(Arrays.asList(
+		"setup", "loop", "debounce", "currentState", "STATE", "stopActuators", "blinkError",
+		"HIGH", "LOW", "INPUT", "OUTPUT", "boolean", "byte", "word", "String", "LiquidCrystal",
+		"millis", "delay", "digitalRead", "digitalWrite", "pinMode",
+		"auto", "bool", "break", "case", "char", "class", "const", "continue", "default", "delete", "do",
+		"double", "else", "enum", "extern", "false", "float", "for", "goto", "if", "inline", "int", "long",
+		"new", "operator", "private", "protected", "public", "register", "return", "short", "signed",
+		"sizeof", "static", "struct", "switch", "template", "this", "throw", "true", "try", "typedef",
+		"union", "unsigned", "virtual", "void", "volatile", "while"));
+
+	// Variables the sketch declares for each sensor.
+	private static final List<String> SENSOR_SUFFIXES = Arrays.asList("Value", "BounceGuard", "LastDebounceTime");
+
 	// Beyond this, the blinks of an error code are hard to count by eye.
 	private static final int MAX_BLINKS = 9;
 
@@ -137,6 +153,24 @@ public class GroovuinoMLModel {
 		}
 		if (initialState == null) {
 			errors.add("The initial state is not set (initial <state>).");
+		}
+
+		// Names: the duplicates are refused by declare(), the sketch's own names here.
+		Set<String> generated = new HashSet<String>();
+		for (Brick brick : bricks) {
+			if (brick instanceof Sensor) {
+				for (String suffix : SENSOR_SUFFIXES) {
+					generated.add(brick.getName() + suffix);
+				}
+			}
+		}
+		List<NamedElement> elements = new ArrayList<NamedElement>(bricks);
+		elements.addAll(states);
+		elements.addAll(errorStates);
+		for (NamedElement element : elements) {
+			if (RESERVED.contains(element.getName()) || generated.contains(element.getName())) {
+				errors.add("'" + element.getName() + "' is reserved: the generated sketch already uses this name.");
+			}
 		}
 
 		// Bricks: one screen at most, on a supported bus, then one brick per pin.
