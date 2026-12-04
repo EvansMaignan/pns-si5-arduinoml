@@ -114,6 +114,10 @@ export class ArduinoMlValidator {
             accept('error', `This message takes ${width} columns, the screen has ${LCD_COLUMNS} (each brick value takes ${VALUE_WIDTH}).`, { node: print, property: 'parts' });
         }
         for (const part of print.parts) {
+            // The LCD only has ASCII glyphs, and an accent takes 2 bytes in the sketch.
+            if (isText(part) && !/^[\x20-\x7E]*$/.test(part.value)) {
+                accept('error', 'A message can only use printable ASCII characters (no accent): the screen cannot show the others.', { node: part, property: 'value' });
+            }
             if (isBrickValue(part) && isErrorLed(part.brick.ref)) {
                 accept('error', `'${part.brick.ref.name}' is the error LED: only a sensor or an actuator can be shown.`, { node: part, property: 'brick' });
             }

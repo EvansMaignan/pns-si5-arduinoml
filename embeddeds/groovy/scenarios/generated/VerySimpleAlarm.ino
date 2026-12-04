@@ -16,12 +16,13 @@ void setup(){
 }
 
 void loop() {
+	int buttonValue = digitalRead(8);
 	switch(currentState){
 		case off:
 			digitalWrite(12,LOW);
 			digitalWrite(11,LOW);
 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-			if( digitalRead(8) == HIGH && buttonBounceGuard) {
+			if( buttonValue == HIGH && buttonBounceGuard) {
 				buttonLastDebounceTime = millis();
 				currentState = on;
 			}
@@ -30,7 +31,7 @@ void loop() {
 			digitalWrite(12,HIGH);
 			digitalWrite(11,HIGH);
 			buttonBounceGuard = millis() - buttonLastDebounceTime > debounce;
-			if( digitalRead(8) == LOW && buttonBounceGuard) {
+			if( buttonValue == LOW && buttonBounceGuard) {
 				buttonLastDebounceTime = millis();
 				currentState = off;
 			}
