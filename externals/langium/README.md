@@ -124,6 +124,8 @@ lcd.print("            ");
 
 | Check | Level |
 |---|---|
+| Two bricks, states or errors with the same name | error |
+| A name the sketch already uses (`loop`, `setup`, `currentState`, a C keyword, `<sensor>Value`...) | error |
 | Message wider than 16 columns (texts + 4 per value) | error |
 | Text with a character outside printable ASCII (accents): the LCD cannot show it | error |
 | `line` other than 1 or 2 | error |

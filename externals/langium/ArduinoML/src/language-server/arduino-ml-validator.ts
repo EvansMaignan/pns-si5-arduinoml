@@ -1,5 +1,5 @@
 import { ValidationAcceptor, ValidationChecks } from 'langium';
-import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isBrickValue, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isPrint, isScreen, isSensorCondition, isText, isWriteAction, NormalState, Print } from './generated/ast';
+import { ArduinoMlAstType, App, Brick, Condition, isAndCondition, isBrickValue, isDigitalBrick, isErrorLed, isNotCondition, isOrCondition, isPrint, isScreen, isSensor, isSensorCondition, isText, isWriteAction, NormalState, Print } from './generated/ast';
 import type { ArduinoMlServices } from './arduino-ml-module';
 
 // Size of the LCD screen.
@@ -13,6 +13,22 @@ export const VALUE_WIDTH = 4;
 export function messageWidth(print: Print): number {
     return print.parts.reduce((width, part) => width + (isText(part) ? part.value.length : VALUE_WIDTH), 0);
 }
+
+// Names the sketch already uses: an element with one of them would not compile.
+// Same list as GroovuinoMLModel.RESERVED.
+export const RESERVED = new Set([
+    'setup', 'loop', 'debounce', 'currentState', 'STATE', 'stopActuators', 'blinkError',
+    'HIGH', 'LOW', 'INPUT', 'OUTPUT', 'boolean', 'byte', 'word', 'String', 'LiquidCrystal',
+    'millis', 'delay', 'digitalRead', 'digitalWrite', 'pinMode',
+    'auto', 'bool', 'break', 'case', 'char', 'class', 'const', 'continue', 'default', 'delete', 'do',
+    'double', 'else', 'enum', 'extern', 'false', 'float', 'for', 'goto', 'if', 'inline', 'int', 'long',
+    'new', 'operator', 'private', 'protected', 'public', 'register', 'return', 'short', 'signed',
+    'sizeof', 'static', 'struct', 'switch', 'template', 'this', 'throw', 'true', 'try', 'typedef',
+    'union', 'unsigned', 'virtual', 'void', 'volatile', 'while'
+]);
+
+// Variables the sketch declares for each sensor.
+export const SENSOR_SUFFIXES = ['Value', 'BounceGuard', 'LastDebounceTime'];
 
 // Beyond this, the blinks of an error code are hard to count by eye.
 const MAX_BLINKS = 9;
@@ -65,7 +81,7 @@ export function registerValidationChecks(services: ArduinoMlServices) {
     const registry = services.validation.ValidationRegistry;
     const validator = services.validation.ArduinoMlValidator;
     const checks: ValidationChecks<ArduinoMlAstType> = {
-        App: [validator.checkNothing, validator.checkScreens, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
+        App: [validator.checkNothing, validator.checkNames, validator.checkScreens, validator.checkPins, validator.checkErrorStates, validator.checkErrorLed],
         NormalState: [validator.checkConditions, validator.checkActions],
         Print: validator.checkPrint
     };
@@ -83,6 +99,21 @@ export class ArduinoMlValidator {
             if (firstChar.toUpperCase() !== firstChar) {
                 accept('warning', 'App name should start with a capital.', { node: app, property: 'name' });
             }
+        }
+    }
+
+    // Bricks, states and errors share one namespace in the sketch (variables and
+    // enum values): each name is used once, and not one the sketch already uses.
+    checkNames(app: App, accept: ValidationAcceptor): void {
+        const generated = new Set(app.bricks.filter(isSensor).flatMap(s => SENSOR_SUFFIXES.map(suffix => s.name + suffix)));
+        const seen = new Set<string>();
+        for (const element of [...app.bricks, ...app.states, ...app.errorStates]) {
+            if (seen.has(element.name)) {
+                accept('error', `'${element.name}' is already used: each name can be declared once.`, { node: element, property: 'name' });
+            } else if (RESERVED.has(element.name) || generated.has(element.name)) {
+                accept('error', `'${element.name}' is reserved: the generated sketch already uses this name.`, { node: element, property: 'name' });
+            }
+            seen.add(element.name);
         }
     }
 

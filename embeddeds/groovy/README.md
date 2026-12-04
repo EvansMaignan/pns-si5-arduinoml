@@ -129,6 +129,7 @@ export "DoubleDoor"
 | Text with a character outside printable ASCII (accents): the LCD cannot show it | error |
 | A brick or state used for the wrong role (`lcd becomes high`, `led shows "x"`, an error state in `initial` or `from`) | error, when the script runs |
 | A name declared twice, or never declared | error, when the script runs |
+| A name the sketch already uses (`loop`, `setup`, `currentState`, a C keyword, `<sensor>Value`...) | error |
 | Error code above 9, error state never reached, error LED without error state, screen never written | warning |
 
 The truth table of the Langium validator (conditions that can never be true, transitions hidden by an earlier one) is not ported.
