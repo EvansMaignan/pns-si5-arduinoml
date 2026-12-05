@@ -1,4 +1,4 @@
-// Extension scenario: boolean conditions with or
+// Extra scenario (not an extension of the subject): boolean conditions with or
 // The buzzer rings as soon as at least one of the two buttons is pushed.
 // It stops only when neither button is pushed any more.
 // The Langium version stops on "not (button1 is HIGH or button2 is HIGH)".
