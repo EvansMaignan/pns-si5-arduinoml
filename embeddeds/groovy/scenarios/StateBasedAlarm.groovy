@@ -4,7 +4,7 @@
 // The "Pressed" states wait for the button to be released, so that holding
 // the button down toggles the LED only once.
 actuator "led" pin 12
-sensor "button" pin 8
+sensor "button" pin 10
 
 state "off" means led becomes low
 state "onPressed" means led becomes high

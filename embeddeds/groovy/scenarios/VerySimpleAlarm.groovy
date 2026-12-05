@@ -3,7 +3,7 @@
 // Releasing the button switches both actuators off.
 actuator "led" pin 12
 actuator "buzzer" pin 11
-sensor "button" pin 8
+sensor "button" pin 10
 
 state "off" means led becomes low and buzzer becomes low
 state "on" means led becomes high and buzzer becomes high

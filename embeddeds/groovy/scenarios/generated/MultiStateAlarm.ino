@@ -12,11 +12,11 @@ long buttonLastDebounceTime = 0;
 void setup(){
   pinMode(12, OUTPUT); // led [Actuator]
   pinMode(11, OUTPUT); // buzzer [Actuator]
-  pinMode(8, INPUT);  // button [Sensor]
+  pinMode(10, INPUT);  // button [Sensor]
 }
 
 void loop() {
-	int buttonValue = digitalRead(8);
+	int buttonValue = digitalRead(10);
 	switch(currentState){
 		case off:
 			digitalWrite(12,LOW);
