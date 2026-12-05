@@ -8,6 +8,8 @@ npm run langium:generate && npm run build
 ./bin/cli generate ../scenarios/EitherButtonAlarm.aml -d ../scenarios/generated
 ```
 
+D12 is the LED in `VerySimpleAlarm`, `StateBasedAlarm` and `MultiStateAlarm`, but a button in the other scenarios. Rewire between two scenarios: unplug the button from D12 before uploading a scenario that drives the LED there, otherwise the sketch sets a pin wired to a button as an output.
+
 ## Exception throwing extension
 
 ### What the subject asks
@@ -176,6 +178,8 @@ Sensors are `HIGH` or `LOW`, so the validator tries every combination of the sen
 | Can be true with an earlier transition | `b1 is HIGH => s1` then `b2 is HIGH => s2` | warning: the first one written wins |
 
 Two transitions to the same state are never reported: whichever wins, the sketch goes to the same place. To silence a warning, make the conditions exclusive, e.g. `b1 is HIGH and b2 is LOW => s1`.
+
+The truth table only reads the sensor values, not the debounce guards that the generated `if` adds. Right after a transition, the sensors it read are blocked for 200 ms, so a condition can be false while its sensors say true. Example: `b1 is HIGH or b2 is HIGH => s1`, then `b2 is HIGH => s2`. Entered by a transition that read `b1`, the state cannot take the first one during the delay, and the second one, reported as never firing, goes to `s2`. The warnings hold once the delay is over.
 
 ### What a condition cannot express
 

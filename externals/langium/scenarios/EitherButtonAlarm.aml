@@ -1,4 +1,4 @@
-// Extension scenario: boolean conditions with or / not
+// Extra scenario (not an extension of the subject): boolean conditions with or / not
 // The buzzer rings as soon as at least one of the two buttons is pushed.
 // It stops only when neither button is pushed any more.
 app EitherButtonAlarm initial state off {
