@@ -87,7 +87,7 @@ The scenarios of the subject and of our extension are in `scenarios`, with the g
 
 ## Scenarios
 
-The scenarios use the same bricks and pins as their Langium twins, so one board runs both sketches.
+The scenarios use the same bricks and pins as their Langium twins, so a scenario runs on the same wiring in both DSLs. D12 is the LED in `VerySimpleAlarm`, `StateBasedAlarm` and `MultiStateAlarm`, but a button in the other scenarios. Rewire between two scenarios: unplug the button from D12 before uploading a scenario that drives the LED there, otherwise the sketch sets a pin wired to a button as an output.
 
 | Scenario | Shows |
 |---|---|
@@ -147,11 +147,13 @@ export "DoubleDoor"
 | A condition that can never be true (`b1 becomes high and b1 becomes low`) | error |
 | A condition that is always true, a transition hidden by an earlier one, or two transitions to different states that can be true together | warning |
 
-The conditions are checked with their truth table, as in the Langium validator: sensors are `HIGH` or `LOW`, so trying every combination of the sensors a condition reads (2^n rows) decides exactly whether it can be true. Two transitions to the same state are never reported. The script has no line numbers, so a message names a transition by its target state:
+The conditions are checked with their truth table, as in the Langium validator: sensors are `HIGH` or `LOW`, so trying every combination of the sensors a condition reads (2^n rows) decides exactly whether it can be true. Two transitions to the same state are never reported. The script has no line numbers, so a message names a transition by its rank in the state and its target:
 
 ```
-warning: State 's0': the transition to 's2' never fires: whenever its condition is true, so is the one of the transition to 's1', written before it, which wins.
+warning: State 's0': transition 2, to 's2' never fires: whenever its condition is true, so is the one of transition 1, to 's1', written before it, which wins.
 ```
+
+The truth table only reads the sensor values, not the debounce guards that the generated `if` adds. Right after a transition, the sensors it read are blocked for 200 ms, so a condition can be false while its sensors say true. Example: `b1 is HIGH or b2 is HIGH => s1`, then `b2 is HIGH => s2`. Entered by a transition that read `b1`, the state cannot take the first one during the delay, and the second one, reported as never firing, goes to `s2`. The warnings hold once the delay is over.
 
 ## Generated code
 
