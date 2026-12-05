@@ -85,6 +85,19 @@ export "Switch!"
 
 The scenarios of the subject and of our extension are in `scenarios`, with the generated sketches in `scenarios/generated`. The language is the same as the Langium one (`externals/langium`): same abstract syntax (the JVM kernel), same generated code, same checks except the truth table. Its UML diagram is in `uml` and is identical to the Langium one.
 
+## Scenarios
+
+The scenarios use the same bricks and pins as their Langium twins, so one board runs both sketches.
+
+| Scenario | Shows |
+|---|---|
+| `VerySimpleAlarm`, `DualCheckAlarm`, `StateBasedAlarm`, `MultiStateAlarm` | The four basic scenarios of the subject |
+| `DoubleDoorError`, `ExclusiveButtonsError` | Exception throwing: error states blinking on the `errorLed` |
+| `DoorMonitor` | Messages on the LCD screen |
+| `EitherButtonAlarm` | `or` conditions. The Langium version stops on `not (button1 is HIGH or button2 is HIGH)`; here it is written `button1 becomes low and button2 becomes low` (De Morgan's law) |
+
+`OperatorPrecedence` exists in Langium only: it shows `not` and parentheses, which this DSL does not have (see Conditions below).
+
 ## Syntax
 
 ```Groovy
