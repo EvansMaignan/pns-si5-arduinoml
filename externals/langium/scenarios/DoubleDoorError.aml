@@ -14,8 +14,7 @@ app DoubleDoorError initial state closed {
 		closed {
 			led <= LOW
 			door1 is HIGH and door2 is HIGH => doubleDoor
-			door1 is HIGH and door2 is LOW => open
-			door1 is LOW and door2 is HIGH => open
+			door1 is HIGH and door2 is LOW or door1 is LOW and door2 is HIGH => open
 		}
 		open {
 			led <= HIGH

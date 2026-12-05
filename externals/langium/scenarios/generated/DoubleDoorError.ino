@@ -53,12 +53,7 @@ long door2LastDebounceTime = 0;
 						door2LastDebounceTime = millis();
 						currentState = doubleDoor;
 					}
-					else if( door1Value == HIGH && door2Value == LOW && door1BounceGuard && door2BounceGuard) {
-						door1LastDebounceTime = millis();
-						door2LastDebounceTime = millis();
-						currentState = open;
-					}
-					else if( door1Value == LOW && door2Value == HIGH && door1BounceGuard && door2BounceGuard) {
+					else if( (door1Value == HIGH && door2Value == LOW || door1Value == LOW && door2Value == HIGH) && door1BounceGuard && door2BounceGuard) {
 						door1LastDebounceTime = millis();
 						door2LastDebounceTime = millis();
 						currentState = open;
