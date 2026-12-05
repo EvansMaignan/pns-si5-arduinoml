@@ -141,8 +141,8 @@ public class GroovuinoMLModel {
 
 	/**
 	 * Checks that the model can run on the board, with the same rules as the
-	 * external DSL (except the truth table of the conditions). Every problem is
-	 * collected before reporting: the warnings are printed, the errors thrown.
+	 * external DSL. Every problem is collected before reporting: the warnings
+	 * are printed, the errors thrown.
 	 */
 	public void validate() {
 		List<String> errors = new ArrayList<String>();
@@ -231,6 +231,7 @@ public class GroovuinoMLModel {
 					errors.add(where + "the transition to '" + transition.getNext().getName() + "' has no condition (when <sensor> becomes <signal>).");
 				}
 			}
+			checkConditions(state, where, errors, warnings);
 			// Each actuator gets one value and each line of the screen one
 			// message: a second one would overwrite the first on every tick.
 			Set<String> set = new HashSet<String>();
@@ -303,6 +304,120 @@ public class GroovuinoMLModel {
 		}
 		if (!errors.isEmpty()) {
 			throw new InvalidModelException(errors);
+		}
+	}
+
+	/** Names of the sensors a condition reads, each once, in reading order. */
+	private static List<String> sensorsOf(Condition condition) {
+		Set<String> names = new LinkedHashSet<String>();
+		collectSensors(condition, names);
+		return new ArrayList<String>(names);
+	}
+
+	private static void collectSensors(Condition condition, Set<String> names) {
+		if (condition instanceof SensorCondition) {
+			names.add(((SensorCondition) condition).getSensor().getName());
+		} else if (condition instanceof NotCondition) {
+			collectSensors(((NotCondition) condition).getOperand(), names);
+		} else if (condition instanceof AndCondition) {
+			collectSensors(((AndCondition) condition).getLeft(), names);
+			collectSensors(((AndCondition) condition).getRight(), names);
+		} else if (condition instanceof OrCondition) {
+			collectSensors(((OrCondition) condition).getLeft(), names);
+			collectSensors(((OrCondition) condition).getRight(), names);
+		}
+	}
+
+	/** Value of a condition for one row of the truth table (true = HIGH). */
+	private static boolean evaluate(Condition condition, Map<String, Boolean> inputs) {
+		if (condition instanceof SensorCondition) {
+			SensorCondition read = (SensorCondition) condition;
+			return inputs.get(read.getSensor().getName()) == (read.getValue() == SIGNAL.HIGH);
+		}
+		if (condition instanceof NotCondition) {
+			return !evaluate(((NotCondition) condition).getOperand(), inputs);
+		}
+		if (condition instanceof OrCondition) {
+			return evaluate(((OrCondition) condition).getLeft(), inputs) || evaluate(((OrCondition) condition).getRight(), inputs);
+		}
+		AndCondition and = (AndCondition) condition;
+		return evaluate(and.getLeft(), inputs) && evaluate(and.getRight(), inputs);
+	}
+
+	/** Every row of the truth table of the given sensors: 2^n rows, each sensor HIGH or LOW. */
+	private static List<Map<String, Boolean>> truthTable(List<String> sensors) {
+		List<Map<String, Boolean>> rows = new ArrayList<Map<String, Boolean>>();
+		for (int row = 0; row < 1 << sensors.size(); row++) {
+			Map<String, Boolean> inputs = new HashMap<String, Boolean>();
+			for (int i = 0; i < sensors.size(); i++) {
+				inputs.put(sensors.get(i), (row >> i & 1) == 1);
+			}
+			rows.add(inputs);
+		}
+		return rows;
+	}
+
+	/**
+	 * Checks the conditions of the transitions of a state with their truth table,
+	 * as the Langium validator does: sensors are HIGH or LOW, so trying every
+	 * combination of the sensors a condition reads decides exactly whether it can
+	 * be true. A model has at most a few sensors, so the 2^n rows stay cheap.
+	 * The script has no line numbers: a transition is named by its target state.
+	 */
+	private static void checkConditions(NormalState state, String where, List<String> errors, List<String> warnings) {
+		// Each condition alone: never true is a dead transition (error),
+		// always true fires on every tick once the debounce delay is over.
+		List<Transition> live = new ArrayList<Transition>();
+		for (Transition transition : state.getTransitions()) {
+			Condition condition = transition.getCondition();
+			if (condition == null) {
+				continue;
+			}
+			boolean canBeTrue = false, canBeFalse = false;
+			for (Map<String, Boolean> inputs : truthTable(sensorsOf(condition))) {
+				if (evaluate(condition, inputs)) {
+					canBeTrue = true;
+				} else {
+					canBeFalse = true;
+				}
+			}
+			String target = "the transition to '" + transition.getNext().getName() + "'";
+			if (!canBeTrue) {
+				errors.add(where + "the condition of " + target + " can never be true: the transition never fires.");
+				continue;
+			}
+			if (!canBeFalse) {
+				warnings.add(where + "the condition of " + target + " is always true: the transition fires as soon as the state is entered (once the debounce delay is over).");
+			}
+			live.add(transition);
+		}
+		// Each pair: the generated code tests the transitions in the order they
+		// are written (if / else if), so the first true one wins. Two transitions
+		// to the same state lead to the same place whichever wins: no warning.
+		for (int j = 0; j < live.size(); j++) {
+			Transition later = live.get(j);
+			for (Transition earlier : live.subList(0, j)) {
+				if (earlier.getNext() == later.getNext()) {
+					continue;
+				}
+				Set<String> sensors = new LinkedHashSet<String>(sensorsOf(earlier.getCondition()));
+				sensors.addAll(sensorsOf(later.getCondition()));
+				boolean both = false, shadowed = true;
+				for (Map<String, Boolean> inputs : truthTable(new ArrayList<String>(sensors))) {
+					boolean e = evaluate(earlier.getCondition(), inputs), l = evaluate(later.getCondition(), inputs);
+					both |= e && l;
+					shadowed &= !l || e;
+				}
+				if (!both) {
+					continue;
+				}
+				String target = "'" + later.getNext().getName() + "'";
+				String first = "'" + earlier.getNext().getName() + "'";
+				warnings.add(where + (shadowed
+						? "the transition to " + target + " never fires: whenever its condition is true, so is the one of the transition to " + first + ", written before it, which wins."
+						: "the condition of the transition to " + target + " can be true at the same time as the one of the transition to " + first + ": the first one written wins."));
+				break;
+			}
 		}
 	}
 

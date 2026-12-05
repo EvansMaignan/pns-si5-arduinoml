@@ -83,7 +83,7 @@ export "Switch!"
 
 # Our version: exception throwing and screen messages
 
-The scenarios of the subject and of our extension are in `scenarios`, with the generated sketches in `scenarios/generated`. The language is the same as the Langium one (`externals/langium`): same abstract syntax (the JVM kernel), same generated code, same checks except the truth table. Its UML diagram is in `uml` and is identical to the Langium one.
+The scenarios of the subject and of our extension are in `scenarios`, with the generated sketches in `scenarios/generated`. The language is the same as the Langium one (`externals/langium`): same abstract syntax (the JVM kernel), same generated code, same checks. Its UML diagram is in `uml` and is identical to the Langium one.
 
 ## Scenarios
 
@@ -144,8 +144,14 @@ export "DoubleDoor"
 | A name declared twice, or never declared | error, when the script runs |
 | A name the sketch already uses (`loop`, `setup`, `currentState`, a C keyword, `<sensor>Value`...) | error |
 | Error code above 9, error state never reached, error LED without error state, screen never written | warning |
+| A condition that can never be true (`b1 becomes high and b1 becomes low`) | error |
+| A condition that is always true, a transition hidden by an earlier one, or two transitions to different states that can be true together | warning |
 
-The truth table of the Langium validator (conditions that can never be true, transitions hidden by an earlier one) is not ported.
+The conditions are checked with their truth table, as in the Langium validator: sensors are `HIGH` or `LOW`, so trying every combination of the sensors a condition reads (2^n rows) decides exactly whether it can be true. Two transitions to the same state are never reported. The script has no line numbers, so a message names a transition by its target state:
+
+```
+warning: State 's0': the transition to 's2' never fires: whenever its condition is true, so is the one of the transition to 's1', written before it, which wins.
+```
 
 ## Generated code
 
