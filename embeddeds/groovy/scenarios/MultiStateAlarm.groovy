@@ -6,7 +6,7 @@
 // the button down moves forward only once.
 actuator "led" pin 12
 actuator "buzzer" pin 11
-sensor "button" pin 8
+sensor "button" pin 10
 
 state "off" means led becomes low and buzzer becomes low
 state "buzzPressed" means led becomes low and buzzer becomes high
