@@ -362,7 +362,9 @@ public class GroovuinoMLModel {
 	 * as the Langium validator does: sensors are HIGH or LOW, so trying every
 	 * combination of the sensors a condition reads decides exactly whether it can
 	 * be true. A model has at most a few sensors, so the 2^n rows stay cheap.
-	 * The script has no line numbers: a transition is named by its target state.
+	 * The script has no line numbers: a transition is named by its rank in the
+	 * state and its target ("transition 2, to 's1'"), so two transitions to the
+	 * same state are told apart.
 	 */
 	private static void checkConditions(NormalState state, String where, List<String> errors, List<String> warnings) {
 		// Each condition alone: never true is a dead transition (error),
@@ -381,13 +383,13 @@ public class GroovuinoMLModel {
 					canBeFalse = true;
 				}
 			}
-			String target = "the transition to '" + transition.getNext().getName() + "'";
+			String target = name(state, transition);
 			if (!canBeTrue) {
-				errors.add(where + "the condition of " + target + " can never be true: the transition never fires.");
+				errors.add(where + "the condition of " + target + " can never be true: it never fires.");
 				continue;
 			}
 			if (!canBeFalse) {
-				warnings.add(where + "the condition of " + target + " is always true: the transition fires as soon as the state is entered (once the debounce delay is over).");
+				warnings.add(where + "the condition of " + target + " is always true: it fires as soon as the state is entered (once the debounce delay is over).");
 			}
 			live.add(transition);
 		}
@@ -411,14 +413,19 @@ public class GroovuinoMLModel {
 				if (!both) {
 					continue;
 				}
-				String target = "'" + later.getNext().getName() + "'";
-				String first = "'" + earlier.getNext().getName() + "'";
+				String target = name(state, later);
+				String first = name(state, earlier);
 				warnings.add(where + (shadowed
-						? "the transition to " + target + " never fires: whenever its condition is true, so is the one of the transition to " + first + ", written before it, which wins."
-						: "the condition of the transition to " + target + " can be true at the same time as the one of the transition to " + first + ": the first one written wins."));
+						? target + " never fires: whenever its condition is true, so is the one of " + first + ", written before it, which wins."
+						: "the condition of " + target + " can be true at the same time as the one of " + first + ": the first one written wins."));
 				break;
 			}
 		}
+	}
+
+	/** A transition named by its rank in its state and its target: "transition 2, to 's1'". */
+	private static String name(NormalState state, Transition transition) {
+		return "transition " + (state.getTransitions().indexOf(transition) + 1) + ", to '" + transition.getNext().getName() + "'";
 	}
 
 	public Object generateCode(String appName) {
