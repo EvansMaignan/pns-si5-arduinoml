@@ -24,6 +24,7 @@ The SVG requires Graphviz (`brew install graphviz`). Without it, only the Markdo
 
 ## Reading the diagram
 
+- Multiplicities: `1` for a single field, `1..*` for a list that holds at least one element (the same as the `+` of the Langium grammar, listed in `atLeastOne` of the generator), `0..*` for the others (`App.errorStates`).
 - Filled diamond: containment. Collection fields hold the children of an element (`App` contains its `Brick`s and states, a `NormalState` its `Action`s and `Transition`s). A single field that points to an unnamed element holds it too (`Transition.condition`, `AndCondition.left`).
 - Plain arrow: reference to a named element defined elsewhere (`App.initial`, `Transition.next`, `WriteAction.actuator`, `SensorCondition.sensor`).
 - Hollow triangle: generalization (`Actuator`, `Sensor` and `ErrorLed` are `DigitalBrick`s, which are `Brick`s).

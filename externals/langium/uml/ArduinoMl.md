@@ -89,17 +89,17 @@ classDiagram
     State <|-- NormalState
     AndCondition *--> "1" Condition : left
     AndCondition *--> "1" Condition : right
-    App *--> "0..*" Brick : bricks
+    App *--> "1..*" Brick : bricks
     App *--> "0..*" ErrorState : errorStates
     App --> "1" NormalState : initial
-    App *--> "0..*" NormalState : states
+    App *--> "1..*" NormalState : states
     BrickValue --> "1" DigitalBrick : brick
-    NormalState *--> "0..*" Action : actions
-    NormalState *--> "0..*" Transition : transitions
+    NormalState *--> "1..*" Action : actions
+    NormalState *--> "1..*" Transition : transitions
     NotCondition *--> "1" Condition : operand
     OrCondition *--> "1" Condition : left
     OrCondition *--> "1" Condition : right
-    Print *--> "0..*" MessagePart : parts
+    Print *--> "1..*" MessagePart : parts
     Print --> "1" Screen : screen
     SensorCondition --> "1" Sensor : sensor
     Transition *--> "1" Condition : condition

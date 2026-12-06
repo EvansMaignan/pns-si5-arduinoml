@@ -38,6 +38,9 @@ def classes = classNames
         .findAll { !it.isInterface() }
         .sort { it.simpleName }
 def inModel = { Class c -> classes.contains(c) }
+// A Java collection has no lower bound. These lists always hold at least one element, as the `+` of the Langium grammar
+// says: the DSL syntax or its validation (GroovuinoMLModel.validate) requires it.
+def atLeastOne = ['App.bricks', 'App.states', 'NormalState.actions', 'NormalState.transitions', 'Print.parts']
 
 // ---------------------------------------------------------------- build the UML model
 def model = [classes: [], generalizations: [], relations: []]
@@ -56,7 +59,7 @@ classes.each { Class c ->
             // (Transition.condition), unless it points to a named element, defined elsewhere and referenced by its
             // name (Transition.next): the same rule as the cross-references of the Langium grammar.
             def containment = many || !namedElement.isAssignableFrom(target)
-            model.relations << [source: c.simpleName, target: target.simpleName, name: f.name, multiplicity: many ? '0..*' : '1', containment: containment]
+            model.relations << [source: c.simpleName, target: target.simpleName, name: f.name, multiplicity: many ? (atLeastOne.contains("${c.simpleName}.${f.name}".toString()) ? '1..*' : '0..*') : '1', containment: containment]
         } else {
             cls.attributes << [name: f.name, type: target.simpleName + (many ? '[]' : '')]
         }
@@ -87,7 +90,7 @@ new File(outDir, 'ArduinoML.md').text = ([
 
 // ---------------------------------------------------------------- Graphviz
 def esc = { String s -> s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;') }
-def dot = ['digraph ArduinoML {', '    rankdir=LR;',
+def dot = ['digraph ArduinoML {', '    rankdir=LR; nodesep=0.5; ranksep=0.9;',
            '    node [shape=plain, fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];']
 model.classes.each { cls ->
     def title = cls.kind == 'class' ? "<B>${cls.name}</B>" : "&laquo;${cls.kind}&raquo;<BR/>${cls.kind == 'abstract' ? "<I>${cls.name}</I>" : "<B>${cls.name}</B>"}"
@@ -99,7 +102,10 @@ model.classes.each { cls ->
 model.generalizations.each { sub, sup -> dot << "    ${sub} -> ${sup} [arrowhead=empty];" }
 model.relations.each { r ->
     def style = r.containment ? 'arrowtail=diamond, dir=both, arrowhead=vee' : 'arrowhead=vee'
-    dot << "    ${r.source} -> ${r.target} [${style}, label=\"${r.name}\", headlabel=\"${r.multiplicity}\"];"
+    // The multiplicity stands off the arrowhead, and the name is tied to its line (decorate): with long edges,
+    // a free label could sit next to another line.
+    dot << "    ${r.source} -> ${r.target} [${style}, label=\"${r.name}\", headlabel=\"${r.multiplicity}\", " +
+            "labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];"
 }
 dot << '}' << ''
 def dotFile = new File(outDir, 'ArduinoML.dot')

@@ -54,16 +54,16 @@ function isOptionalOccurrence(node: AstNode): boolean {
 }
 
 /**
- * A list is always 0..*: the diagram of the JVM kernel cannot read a lower bound from a Java collection, and both
- * diagrams follow the same convention. "At least one" is a rule of the grammar (`+`) or of the validator.
+ * A list is 1..* when the grammar always assigns it at least once (`+`, or a first assignment outside a `*`),
+ * else 0..*. The diagram of the JVM kernel lists the same lower bounds (generate-uml.groovy).
  */
 function multiplicity(property: Property, type: PropertyType, assignments: AstNode[]): string {
-    if (type.array) {
-        return '0..*';
-    }
     // A declared property points to its declaration: read the grammar assignments instead.
     const nodes = assignments.length > 0 ? assignments : [...property.astNodes];
     const required = nodes.some(node => !isOptionalOccurrence(node));
+    if (type.array) {
+        return required ? '1..*' : '0..*';
+    }
     return required && !property.optional ? '1' : '0..1';
 }
 
@@ -206,7 +206,7 @@ function escapeHtml(text: string): string {
 function toDot(model: UmlModel, grammarName: string): string {
     const lines = [
         `digraph ${grammarName} {`,
-        '    rankdir=LR;',
+        '    rankdir=LR; nodesep=0.5; ranksep=0.9;',
         '    fontname="Helvetica"; node [shape=plain, fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];'
     ];
     for (const cls of model.classes) {
@@ -224,7 +224,10 @@ function toDot(model: UmlModel, grammarName: string): string {
     }
     for (const r of model.relations) {
         const style = r.containment ? 'arrowtail=diamond, dir=both, arrowhead=vee' : 'arrowhead=vee';
-        lines.push(`    ${r.source} -> ${r.target} [${style}, label="${r.name}", headlabel="${r.multiplicity}"];`);
+        // The multiplicity stands off the arrowhead, and the name is tied to its line (decorate): with long edges,
+        // a free label could sit next to another line.
+        lines.push(`    ${r.source} -> ${r.target} [${style}, label="${r.name}", headlabel="${r.multiplicity}", `
+            + 'labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];');
     }
     lines.push('}', '');
     return lines.join('\n');

@@ -32,7 +32,7 @@ To generate the diagram of another grammar: `node out/uml/generate-uml.js <gramm
 The Groovy DSL builds the classes of the JVM kernel, which have their own diagram (`embeddeds/groovy/uml`). Both generators follow the same conventions, so the two Mermaid diagrams are identical, line for line:
 
 - primitive types are named as in Java (`String`, `int`);
-- every list is `0..*`: a Java collection has no lower bound. "At least one" is checked by the grammar (`+`) and by the Groovy validation;
+- a list is `1..*` when the grammar requires at least one element (`+`), else `0..*`. A Java collection has no lower bound, so the Groovy generator lists these lists by name (`atLeastOne`), the DSL syntax or its validation requiring them;
 - an optional attribute with a default value (`Print.line`, 1 when not written) is shown like a required one;
 - classes, generalizations and relations are sorted by name.
 
