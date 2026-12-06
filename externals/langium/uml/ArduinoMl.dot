@@ -1,5 +1,5 @@
 digraph ArduinoMl {
-    rankdir=LR;
+    rankdir=LR; nodesep=0.5; ranksep=0.9;
     fontname="Helvetica"; node [shape=plain, fontname="Helvetica", fontsize=11]; edge [fontname="Helvetica", fontsize=10];
     Action [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC">&laquo;abstract&raquo;<BR/><I>Action</I></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
     Actuator [label=<<TABLE BORDER="0" CELLBORDER="1" CELLSPACING="0" CELLPADDING="4"><TR><TD BGCOLOR="#FFF8DC"><B>Actuator</B></TD></TR><TR><TD ALIGN="LEFT"> </TD></TR></TABLE>>];
@@ -39,22 +39,22 @@ digraph ArduinoMl {
     Text -> MessagePart [arrowhead=empty];
     ErrorState -> State [arrowhead=empty];
     NormalState -> State [arrowhead=empty];
-    AndCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1"];
-    AndCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="right", headlabel="1"];
-    App -> Brick [arrowtail=diamond, dir=both, arrowhead=vee, label="bricks", headlabel="0..*"];
-    App -> ErrorState [arrowtail=diamond, dir=both, arrowhead=vee, label="errorStates", headlabel="0..*"];
-    App -> NormalState [arrowhead=vee, label="initial", headlabel="1"];
-    App -> NormalState [arrowtail=diamond, dir=both, arrowhead=vee, label="states", headlabel="0..*"];
-    BrickValue -> DigitalBrick [arrowhead=vee, label="brick", headlabel="1"];
-    NormalState -> Action [arrowtail=diamond, dir=both, arrowhead=vee, label="actions", headlabel="0..*"];
-    NormalState -> Transition [arrowtail=diamond, dir=both, arrowhead=vee, label="transitions", headlabel="0..*"];
-    NotCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="operand", headlabel="1"];
-    OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1"];
-    OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="right", headlabel="1"];
-    Print -> MessagePart [arrowtail=diamond, dir=both, arrowhead=vee, label="parts", headlabel="0..*"];
-    Print -> Screen [arrowhead=vee, label="screen", headlabel="1"];
-    SensorCondition -> Sensor [arrowhead=vee, label="sensor", headlabel="1"];
-    Transition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="condition", headlabel="1"];
-    Transition -> State [arrowhead=vee, label="next", headlabel="1"];
-    WriteAction -> Actuator [arrowhead=vee, label="actuator", headlabel="1"];
+    AndCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    AndCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="right", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    App -> Brick [arrowtail=diamond, dir=both, arrowhead=vee, label="bricks", headlabel="1..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    App -> ErrorState [arrowtail=diamond, dir=both, arrowhead=vee, label="errorStates", headlabel="0..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    App -> NormalState [arrowhead=vee, label="initial", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    App -> NormalState [arrowtail=diamond, dir=both, arrowhead=vee, label="states", headlabel="1..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    BrickValue -> DigitalBrick [arrowhead=vee, label="brick", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    NormalState -> Action [arrowtail=diamond, dir=both, arrowhead=vee, label="actions", headlabel="1..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    NormalState -> Transition [arrowtail=diamond, dir=both, arrowhead=vee, label="transitions", headlabel="1..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    NotCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="operand", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="left", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    OrCondition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="right", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    Print -> MessagePart [arrowtail=diamond, dir=both, arrowhead=vee, label="parts", headlabel="1..*", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    Print -> Screen [arrowhead=vee, label="screen", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    SensorCondition -> Sensor [arrowhead=vee, label="sensor", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    Transition -> Condition [arrowtail=diamond, dir=both, arrowhead=vee, label="condition", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    Transition -> State [arrowhead=vee, label="next", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
+    WriteAction -> Actuator [arrowhead=vee, label="actuator", headlabel="1", labeldistance=2.2, labelangle=-25, labelfontsize=10, decorate=true];
 }
