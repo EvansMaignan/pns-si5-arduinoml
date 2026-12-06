@@ -185,6 +185,14 @@ export class ArduinoMlValidator {
         }
         for (const brick of app.bricks.filter(isDigitalBrick)) {
             const pin = brick.pin;
+            // The Uno has 14 digital pins; 0 and 1 are also the serial port used by the upload.
+            if (pin > 13) {
+                accept('error', `Pin ${pin} does not exist: the digital pins of the Arduino Uno are 0 to 13.`, { node: brick, property: 'pin' });
+                continue;
+            }
+            if (pin <= 1) {
+                accept('warning', `Pin ${pin} is the serial ${pin === 0 ? 'RX' : 'TX'} line: it is shared with the USB upload.`, { node: brick, property: 'pin' });
+            }
             const owner = owners.get(pin);
             if (!owner) {
                 owners.set(pin, brick);

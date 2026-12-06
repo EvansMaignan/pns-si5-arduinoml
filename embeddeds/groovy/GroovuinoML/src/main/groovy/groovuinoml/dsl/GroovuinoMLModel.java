@@ -204,6 +204,14 @@ public class GroovuinoMLModel {
 				continue;
 			}
 			int pin = ((DigitalBrick) brick).getPin();
+			// The Uno has 14 digital pins; 0 and 1 are also the serial port used by the upload.
+			if (pin < 0 || pin > 13) {
+				errors.add("'" + brick.getName() + "': pin " + pin + " does not exist: the digital pins of the Arduino Uno are 0 to 13.");
+				continue;
+			}
+			if (pin <= 1) {
+				warnings.add("'" + brick.getName() + "': pin " + pin + " is the serial " + (pin == 0 ? "RX" : "TX") + " line: it is shared with the USB upload.");
+			}
 			Brick owner = owners.get(pin);
 			if (owner == null) {
 				owners.put(pin, brick);
