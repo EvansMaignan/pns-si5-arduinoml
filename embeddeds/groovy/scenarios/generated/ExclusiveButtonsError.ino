@@ -59,11 +59,17 @@ void loop() {
 		break;
 		case pressA:
 			digitalWrite(11,HIGH);
-			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
-			if( btnBValue == HIGH && btnBBounceGuard) {
+			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
+			if( btnAValue == HIGH && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
+				btnALastDebounceTime = millis();
 				btnBLastDebounceTime = millis();
 				currentState = bothPressed;
+			}
+			else if( btnAValue == LOW && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
+				btnALastDebounceTime = millis();
+				btnBLastDebounceTime = millis();
+				currentState = pressB;
 			}
 			else if( btnAValue == LOW && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
 				btnALastDebounceTime = millis();
@@ -75,9 +81,15 @@ void loop() {
 			digitalWrite(11,HIGH);
 			btnABounceGuard = millis() - btnALastDebounceTime > debounce;
 			btnBBounceGuard = millis() - btnBLastDebounceTime > debounce;
-			if( btnAValue == HIGH && btnABounceGuard) {
+			if( btnAValue == HIGH && btnBValue == HIGH && btnABounceGuard && btnBBounceGuard) {
 				btnALastDebounceTime = millis();
+				btnBLastDebounceTime = millis();
 				currentState = bothPressed;
+			}
+			else if( btnAValue == HIGH && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
+				btnALastDebounceTime = millis();
+				btnBLastDebounceTime = millis();
+				currentState = pressA;
 			}
 			else if( btnAValue == LOW && btnBValue == LOW && btnABounceGuard && btnBBounceGuard) {
 				btnALastDebounceTime = millis();
