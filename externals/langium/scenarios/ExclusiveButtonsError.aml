@@ -1,6 +1,7 @@
 // Extension scenario: exception throwing (exclusive buttons)
 // The light is on D11, the buttons on D10 and D12.
-// - Hold A alone, or B alone: the light is on.
+// - Hold A alone, or B alone: the light is on. Moving from one button to the
+//   other, even quickly, keeps it on.
 // - Release the button: the light is off.
 // - Push A and B together: error, the light goes off, and the red LED (D13)
 //   blinks once, pauses, and starts again (error code 1), forever.
@@ -20,12 +21,14 @@ app ExclusiveButtonsError initial state idle {
 		}
 		pressA {
 			light <= HIGH
-			btnB is HIGH => bothPressed
+			btnA is HIGH and btnB is HIGH => bothPressed
+			btnA is LOW and btnB is HIGH => pressB
 			btnA is LOW and btnB is LOW => idle
 		}
 		pressB {
 			light <= HIGH
-			btnA is HIGH => bothPressed
+			btnA is HIGH and btnB is HIGH => bothPressed
+			btnA is HIGH and btnB is LOW => pressA
 			btnA is LOW and btnB is LOW => idle
 		}
 
