@@ -139,6 +139,7 @@ export "DoubleDoor"
 | Error states without an error LED | error |
 | Error code below 1, or used twice | error |
 | Two values for the same actuator, or two messages on the same line, in one state | error |
+| Message with nothing to show (`lcd shows()`) | error |
 | Message wider than 16 columns (texts + 4 per value), line other than 1 or 2 | error |
 | Value of the error LED in a message | error |
 | Text with a character outside printable ASCII (accents): the LCD cannot show it | error |

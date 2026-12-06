@@ -256,6 +256,9 @@ public class GroovuinoMLModel {
 					if (!set.add(line)) {
 						errors.add(where + "'" + line + "' is already written in this state.");
 					}
+					if (print.getParts().isEmpty()) {
+						errors.add(where + "'" + line + "' has nothing to show: give at least one text or brick.");
+					}
 					if (print.getLine() < 1 || print.getLine() > Screen.LINES) {
 						errors.add(where + "the screen has lines 1 to " + Screen.LINES + ", not " + print.getLine() + ".");
 					}
