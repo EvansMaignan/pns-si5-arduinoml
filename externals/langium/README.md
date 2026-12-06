@@ -135,7 +135,7 @@ lcd.print("            ");
 | Value of the screen itself | error (the linker only accepts a sensor, an actuator or the `ErrorLed`) |
 | More than one screen, or a bus other than BUS 1 | error |
 | Brick on a pin of the screen bus (D2 to D9) | error |
-| Pin above 13 (the Uno has digital pins 0 to 13) | error |
+| Pin above 19 (the Uno has digital pins 0 to 19, A0 to A5 being 14 to 19) | error |
 | Pin 0 or 1 (serial RX and TX, shared with the USB upload) | warning |
 | Screen that no state writes on | warning |
 

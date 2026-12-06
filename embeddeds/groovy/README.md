@@ -133,7 +133,7 @@ export "DoubleDoor"
 |---|---|
 | No state, no initial state, a state without action or without transition, a transition without condition | error |
 | Two bricks on the same pin, or a brick on a pin of the screen bus (D2 to D9) | error |
-| Pin outside 0 to 13 (the digital pins of the Uno) | error |
+| Pin outside 0 to 19 (the digital pins of the Uno, A0 to A5 being 14 to 19) | error |
 | Pin 0 or 1 (serial RX and TX, shared with the USB upload) | warning |
 | More than one screen, a bus other than BUS 1, more than one error LED | error |
 | Error states without an error LED | error |
