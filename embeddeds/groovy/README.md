@@ -39,7 +39,7 @@ export "Switch!"
 sensor "button" pin 9
 actuator "led1" pin 12
 actuator "led2" pin 13
-actuator "led3" pin 14
+actuator "led3" pin 11
 
 state "on" means led1 becomes high and led3 becomes high
 state "off" means led1 becomes low and led2 becomes low and led3 becomes low
@@ -57,7 +57,7 @@ export "Switch!"
 sensor "button" pin 9
 actuator "led1" pin 12
 actuator "led2" pin 13
-actuator "led3" pin 14
+actuator "led3" pin 11
 
 state "on" means "led1" becomes "high" and "led3" becomes "high"
 state "off" means "led1" becomes "low" and "led2" becomes "low" and "led3" becomes "low"
@@ -133,6 +133,8 @@ export "DoubleDoor"
 |---|---|
 | No state, no initial state, a state without action or without transition, a transition without condition | error |
 | Two bricks on the same pin, or a brick on a pin of the screen bus (D2 to D9) | error |
+| Pin outside 0 to 13 (the digital pins of the Uno) | error |
+| Pin 0 or 1 (serial RX and TX, shared with the USB upload) | warning |
 | More than one screen, a bus other than BUS 1, more than one error LED | error |
 | Error states without an error LED | error |
 | Error code below 1, or used twice | error |
